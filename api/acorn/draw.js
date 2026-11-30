@@ -1,0 +1,265 @@
+const crypto = require('crypto');
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+
+  const secret = process.env.SOOP_CLIENT_SECRET;
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    || process.env.SUPABASE_SECRET_KEY;
+
+  const codes = [
+    'photo_simple',
+    'photo_normal',
+    'nyam_3',
+    'nyam_5',
+    'nyam_10'
+  ];
+
+  if (!secret || !url || !key) {
+    return res.status(503).json({
+      success: false,
+      error: '서버 설정 필요'
+    });
+  }
+
+  if (!['GET', 'POST'].includes(req.method)) {
+    return res.status(405).end();
+  }
+
+  function session() {
+    try {
+      const cookie = (req.headers.cookie || '').match(
+        /(?:^|;\s*)__Host-acorn_session=([^;]+)/
+      )?.[1];
+
+      if (!cookie) return null;
+
+      const parts = cookie.split('.');
+      if (parts.length !== 2) return null;
+
+      const [payload, signature] = parts;
+
+      const expected = crypto
+        .createHmac('sha256', secret)
+        .update('acorn-session-v1:' + payload)
+        .digest('base64url');
+
+      const a = Buffer.from(signature);
+      const b = Buffer.from(expected);
+
+      if (
+        a.length !== b.length ||
+        !crypto.timingSafeEqual(a, b)
+      ) return null;
+
+      const s = JSON.parse(
+        Buffer.from(payload, 'base64url')
+          .toString('utf8')
+      );
+
+      if (
+        !Number.isSafeInteger(s.exp) ||
+        s.exp <= Date.now() / 1000 ||
+        typeof s.user_id !== 'string' ||
+        !/^[A-Za-z0-9_-]{1,64}$/.test(s.user_id)
+      ) return null;
+
+      return s;
+
+    } catch {
+      return null;
+    }
+  }
+
+  async function db(path, body) {
+    const r = await fetch(
+      url.replace(/\/$/, '') + '/rest/v1/' + path,
+      {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: {
+          apikey: key,
+          Authorization: 'Bearer ' + key,
+          'Content-Type': 'application/json'
+        },
+        ...(body === undefined ? {} : {
+          body: JSON.stringify(body)
+        })
+      }
+    );
+
+    const d = await r.json();
+
+    if (!r.ok) {
+      const e = Error('DB_ERROR');
+      e.dbMessage = d.message;
+      throw e;
+    }
+
+    return d;
+  }
+
+  try {
+
+    const s = session();
+
+    if (!s) {
+      return res.status(401).json({
+        success: false,
+        error: '로그인이 필요합니다.'
+      });
+    }
+
+    const user = encodeURIComponent(s.user_id);
+
+    const members = await db(
+      'acorn_users?select=user_id&user_id=eq.'
+      + user + '&limit=1'
+    );
+
+    if (!members.length) {
+      return res.status(401).json({
+        success: false,
+        error: '회원 정보가 없습니다.'
+      });
+    }
+
+    // 뽑기 목록 및 개인 응모 내역 조회
+
+    if (req.method === 'GET') {
+
+      const [config, settings, history] =
+        await Promise.all([
+
+          db(
+            'acorn_draw_config?select=code,category,name,cost,win_rate&order=cost.asc'
+          ),
+
+          db(
+            'acorn_free_draw_settings?select=enabled,photo_enabled,nyam_enabled&id=eq.1'
+          ),
+
+          db(
+            'acorn_free_draws?select=id,draw_date,draw_code,prize_name,win_rate,won,status,created_at&user_id=eq.'
+            + user
+            + '&order=id.desc&limit=50'
+          )
+
+        ]);
+
+      const setting = settings[0] || {};
+
+      const today = new Date(
+        Date.now() + 9 * 60 * 60 * 1000
+      ).toISOString().slice(0, 10);
+
+      const used = history.some(
+        d => d.draw_date === today
+      );
+
+      const draws = config
+        .filter(d => codes.includes(d.code))
+        .map(d => ({
+          ...d,
+          enabled: setting.enabled === true &&
+            (
+              d.code.startsWith('photo_')
+                ? setting.photo_enabled === true
+                : setting.nyam_enabled === true
+            )
+        }));
+
+      return res.json({
+        success: true,
+        today,
+        used,
+        remaining: used ? 0 : 1,
+        draws,
+        history
+      });
+    }
+
+    // 외부 사이트의 실행 요청 차단
+
+    if (
+      req.headers.origin !==
+      'https://ryuseoha-signature.vercel.app'
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: '허용되지 않는 요청입니다.'
+      });
+    }
+
+    if (
+      !/^application\/json(?:\s*;|$)/i.test(
+        String(req.headers['content-type'] || '')
+      )
+    ) {
+      return res.status(415).json({
+        success: false,
+        error: '요청 형식 오류'
+      });
+    }
+
+    let body;
+
+    try {
+      body = typeof req.body === 'string'
+        ? JSON.parse(req.body)
+        : req.body || {};
+    } catch {
+      return res.status(400).json({
+        success: false,
+        error: '요청 형식 오류'
+      });
+    }
+
+    if (
+      !body ||
+      body.action !== 'draw' ||
+      !codes.includes(body.code)
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: '뽑기 정보를 확인해주세요.'
+      });
+    }
+
+    // 서버에서 무료 응모 당첨 여부 판정
+
+    const result = await db(
+      'rpc/acorn_free_draw',
+      {
+        p_user: s.user_id,
+        p_code: body.code
+      }
+    );
+
+    return res.json(result);
+
+  } catch (e) {
+
+    const errors = {
+      DRAW_DISABLED: '현재 뽑기 운영 시간이 아닙니다.',
+      PHOTO_DISABLED: '방셀 뽑기가 비활성화 상태입니다.',
+      NYAM_DISABLED: '냠냠 뽑기가 비활성화 상태입니다.',
+      DRAW_USER_NOT_FOUND: '회원 정보가 없습니다.',
+      DRAW_INVALID: '잘못된 응모 요청입니다.',
+      DRAW_CONFIG_ERROR: '뽑기 설정을 확인해주세요.'
+    };
+
+    if (Object.hasOwn(errors, e.dbMessage)) {
+      return res.status(409).json({
+        success: false,
+        error: errors[e.dbMessage]
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      error: '뽑기 처리 결과를 확인할 수 없습니다. 내역을 확인한 후 다시 시도해주세요.'
+    });
+
+  }
+};
