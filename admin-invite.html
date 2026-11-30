@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>류플단 회원 초대 관리</title>
+<style>
+*{box-sizing:border-box}
+body{
+  background:#201923;
+  color:#f5dfb0;
+  font-family:sans-serif;
+  padding:30px 18px;
+}
+.card{
+  max-width:440px;
+  margin:auto;
+  padding:25px;
+  border:1px solid #c6a36b;
+  border-radius:24px;
+  background:#2b2130;
+}
+h1,p{text-align:center}
+label{display:block;margin-top:15px}
+input,button,textarea{
+  width:100%;
+  padding:15px;
+  margin:8px 0;
+  border:0;
+  border-radius:12px;
+  font-size:16px;
+}
+button{
+  background:#e8cd96;
+  color:#302419;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.5}
+textarea{
+  min-height:120px;
+  resize:vertical;
+}
+small{line-height:1.7}
+#status{white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>♛ 류플단 회원 초대</h1>
+<p>관리자 전용 페이지</p>
+
+<form id="form">
+<label>관리자 비밀번호</label>
+<input id="password" type="password"
+  autocomplete="off" required>
+
+<label>시청자 SOOP 아이디</label>
+<input id="userId" type="text"
+  autocapitalize="none"
+  pattern="[A-Za-z0-9_-]{1,64}" required>
+
+<label>시청자 닉네임</label>
+<input id="nickname" type="text"
+  maxlength="100" required>
+
+<button id="issue" type="submit">
+개인 초대 링크 발급
+</button>
+</form>
+
+<p id="status" role="status"></p>
+
+<div id="result" hidden>
+<textarea id="link" readonly></textarea>
+<button id="copy">초대 링크 복사</button>
+<small>
+해당 시청자에게만 SOOP 개인 쪽지로 전달하세요.
+24시간 이내 1회만 사용할 수 있습니다.
+</small>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  $('issue').disabled = true;
+  $('result').hidden = true;
+  $('link').value = '';
+  $('status').textContent = '링크 발급 중...';
+
+  try {
+    const r = await fetch('/api/soop/invite',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + $('password').value
+      },
+      body:JSON.stringify({
+        action:'issue',
+        user_id:$('userId').value.trim(),
+        nickname:$('nickname').value.trim()
+      })
+    });
+
+    const d = await r.json();
+
+    if(!r.ok || !d.success || !d.link){
+      throw new Error(d.error || '발급 실패');
+    }
+
+    $('link').value = d.link;
+    $('result').hidden = false;
+    $('status').textContent = '✅ 초대 링크 발급 완료';
+    $('password').value = '';
+
+  } catch(e){
+    $('status').textContent = e.message;
+  } finally {
+    $('issue').disabled = false;
+  }
+});
+
+$('copy').onclick = async () => {
+  try{
+    await navigator.clipboard.writeText($('link').value);
+    $('status').textContent = '✅ 링크 복사 완료';
+  }catch{
+    $('link').focus();
+    $('link').select();
+    $('status').textContent = '선택된 링크를 직접 복사해주세요.';
+  }
+};
+</script>
+
+</body>
+</html>
