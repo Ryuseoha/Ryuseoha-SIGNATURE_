@@ -161,11 +161,19 @@ module.exports = async (req, res) => {
           });
         }
 
-        const op = adminBody.operation;
+        const requestedOp = adminBody.operation;
+
+        const op = ['photo_toggle', 'nyam_toggle']
+          .includes(requestedOp)
+          ? 'toggle' : requestedOp;
+
+        const category =
+          requestedOp === 'photo_toggle' ? 'photo'
+          : requestedOp === 'nyam_toggle' ? 'nyam'
+          : adminBody.category;
 
         if (
-          !['list', 'photo_toggle', 'complete']
-            .includes(op)
+          !['list', 'toggle', 'complete'].includes(op)
         ) {
           return res.status(400).json({
             success: false,
@@ -174,8 +182,11 @@ module.exports = async (req, res) => {
         }
 
         if (
-          op === 'photo_toggle' &&
-          typeof adminBody.enabled !== 'boolean'
+          op === 'toggle' &&
+          (
+            typeof adminBody.enabled !== 'boolean' ||
+            !['photo', 'nyam'].includes(category)
+          )
         ) {
           return res.status(400).json({
             success: false,
@@ -198,12 +209,14 @@ module.exports = async (req, res) => {
         }
 
         const result = await db(
-          'rpc/acorn_admin_draw',
+          'rpc/acorn_admin_paid_draw',
           {
             p_action: op,
             p_id: op === 'complete'
               ? adminBody.id : null,
-            p_enabled: op === 'photo_toggle'
+            p_category: op === 'toggle'
+              ? category : null,
+            p_enabled: op === 'toggle'
               ? adminBody.enabled : null
           }
         );
@@ -211,6 +224,7 @@ module.exports = async (req, res) => {
         return res.json(result);
       }
     }
+
     const s = session();
 
     if (!s) {
@@ -223,7 +237,7 @@ module.exports = async (req, res) => {
     const user = encodeURIComponent(s.user_id);
 
     const members = await db(
-      'acorn_users?select=user_id&user_id=eq.'
+      'acorn_users?select=user_id,acorns&user_id=eq.'
       + user + '&limit=1'
     );
 
@@ -234,62 +248,37 @@ module.exports = async (req, res) => {
       });
     }
 
-    // 뽑기 목록 및 개인 응모 내역 조회
+    // 도토리 뽑기 목록 및 개인 내역 조회
 
     if (req.method === 'GET') {
 
-      const [config, settings, history] =
-        await Promise.all([
+      const [config, history] = await Promise.all([
 
-          db(
-            'acorn_draw_config?select=code,category,name,cost,win_rate&order=cost.asc'
-          ),
+        db(
+          'acorn_draw_config?select=code,category,name,cost,win_rate,enabled&order=cost.asc'
+        ),
 
-          db(
-            'acorn_free_draw_settings?select=enabled,photo_enabled,nyam_enabled&id=eq.1'
-          ),
+        db(
+          'acorn_paid_draws?select=id,request_id,draw_code,prize_name,cost,win_rate,won,status,created_at&user_id=eq.'
+          + user + '&order=id.desc&limit=50'
+        )
 
-          db(
-            'acorn_free_draws?select=id,draw_date,draw_code,prize_name,win_rate,won,status,created_at&user_id=eq.'
-            + user
-            + '&order=id.desc&limit=50'
-          )
+      ]);
 
-        ]);
-
-      const setting = settings[0] || {};
-
-      const today = new Date(
-        Date.now() + 9 * 60 * 60 * 1000
-      ).toISOString().slice(0, 10);
-
-      const used = history.some(
-        d => d.draw_date === today
+      const draws = config.filter(
+        d => codes.includes(d.code)
       );
-
-      const draws = config
-        .filter(d => codes.includes(d.code))
-        .map(d => ({
-          ...d,
-          enabled: setting.enabled === true &&
-            (
-              d.code.startsWith('photo_')
-                ? setting.photo_enabled === true
-                : setting.nyam_enabled === true
-            )
-        }));
 
       return res.json({
         success: true,
-        today,
-        used,
-        remaining: used ? 0 : 1,
+        mode: 'paid',
+        balance: members[0].acorns,
         draws,
         history
       });
     }
 
-    // 외부 사이트의 실행 요청 차단
+    // 외부 사이트 요청 차단
 
     if (
       req.headers.origin !==
@@ -327,8 +316,10 @@ module.exports = async (req, res) => {
 
     if (
       !body ||
-      body.action !== 'draw' ||
-      !codes.includes(body.code)
+      body.action !== 'paid_draw' ||
+      !codes.includes(body.code) ||
+      typeof body.request_id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.request_id)
     ) {
       return res.status(400).json({
         success: false,
@@ -336,13 +327,14 @@ module.exports = async (req, res) => {
       });
     }
 
-    // 서버에서 무료 응모 당첨 여부 판정
+    // 도토리 차감 및 당첨 판정
 
     const result = await db(
-      'rpc/acorn_free_draw',
+      'rpc/acorn_paid_draw',
       {
         p_user: s.user_id,
-        p_code: body.code
+        p_code: body.code,
+        p_request: body.request_id
       }
     );
 
@@ -356,7 +348,13 @@ module.exports = async (req, res) => {
       NYAM_DISABLED: '냠냠 뽑기가 비활성화 상태입니다.',
       DRAW_USER_NOT_FOUND: '회원 정보가 없습니다.',
       DRAW_INVALID: '잘못된 응모 요청입니다.',
-      DRAW_CONFIG_ERROR: '뽑기 설정을 확인해주세요.'
+      DRAW_CONFIG_ERROR: '뽑기 설정을 확인해주세요.',
+      DRAW_INSUFFICIENT: '도토리 잔액이 부족합니다.',
+      DRAW_REQUEST_MISMATCH: '이미 사용된 요청 번호입니다.',
+      DRAW_INPUT_INVALID: '관리자 설정 정보를 확인해주세요.',
+      DRAW_NOT_FOUND: '뽑기 내역이 없습니다.',
+      DRAW_NOT_WINNER: '당첨 내역만 지급 완료할 수 있습니다.',
+      DRAW_INVALID_STATUS: '지급 상태를 확인해주세요.'
     };
 
     if (Object.hasOwn(errors, e.dbMessage)) {
