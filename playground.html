@@ -198,4 +198,64 @@
     if(shop.open) shop.scrollIntoView({block:'nearest'});
   })();
 })();
-</script><script src="/auth-widget.js" defer></script></body></html>
+</script><script src="/auth-widget.js" defer></script><script>
+(() => {
+  'use strict';
+  const panel = [...document.querySelectorAll('details')].find(x => x.querySelector('summary strong')?.textContent.trim() === '🎁 도토리 뽑기');
+  if (!panel || panel.dataset.drawReady) return;
+  panel.dataset.drawReady = '1';
+  const wrap = panel.querySelector('.poster-wrap');
+  panel.querySelector('summary strong').textContent = '🎁 류플단 행운의 뽑기';
+  const style = document.createElement('style');
+  style.textContent = `#free-draw .draw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#free-draw article{padding:12px;overflow-wrap:anywhere}#free-draw button{width:100%;padding:10px 6px;margin-top:10px;border:1px solid #c9a577;border-radius:12px;background:#e8cb92;color:#302431;font:700 14px 'Gowun Batang',serif;cursor:pointer}#free-draw button:disabled{opacity:.48;cursor:not-allowed}#free-draw h3{color:#f5d29a;text-align:center}#free-draw #draw-result{color:#f5d29a;text-align:center;overflow-wrap:anywhere}#free-draw .draw-spin{animation:drawPulse .5s alternate infinite}@keyframes drawPulse{to{transform:scale(1.04);opacity:.65}}@media(prefers-reduced-motion:reduce){#free-draw .draw-spin{animation:none}}`;
+  document.head.append(style);
+  panel.id = 'free-draw';
+  wrap.innerHTML = '<p id="draw-ticket">무료 응모권 확인 중</p><small>후원과 무관하게 회원당 하루 1회 · 도토리 차감 없음</small><p id="draw-result" role="status" aria-live="polite"></p><div id="draw-cards" class="draw-grid"></div><h3>나의 응모 및 당첨 내역</h3><div id="draw-history"></div><button id="draw-refresh" type="button">응모 내역 새로고침</button>';
+  const $ = id => document.getElementById(id);
+  const icons = {photo_simple:'📸',photo_normal:'💌',nyam_3:'🍔',nyam_5:'🍕',nyam_10:'🍗'};
+  let state = null, busy = false;
+  const node = (tag,text) => {const n=document.createElement(tag); n.textContent=text; return n;};
+  const message = text => {$('draw-result').textContent=text;};
+  async function api(body){
+    const r=await fetch('/api/acorn/draw',{cache:'no-store',credentials:'same-origin',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+    const d=await r.json();
+    if(!r.ok || d.success!==true){const e=Error(d.error||'요청 실패');e.status=r.status;throw e;}
+    return d;
+  }
+  function render(){
+    $('draw-refresh').disabled=busy;
+    $('draw-cards').replaceChildren(); $('draw-history').replaceChildren();
+    $('draw-ticket').textContent=state?'오늘의 무료 응모권 '+state.remaining+'장':'무료 응모권 확인 필요';
+    if(!state)return;
+    for(const d of state.draws){
+      const card=node('article','');
+      card.append(node('strong',(icons[d.code]||'🎁')+' '+d.name),node('b','당첨 확률 '+d.win_rate+'%'));
+      const btn=node('button',!d.enabled?'운영 준비 중':state.used?'오늘 응모 완료':'무료 응모하기');
+      btn.type='button';btn.disabled=busy||!d.enabled||state.used;btn.onclick=()=>enter(d);card.append(btn);$('draw-cards').append(card);
+    }
+    if(!state.history.length)$('draw-history').append(node('p','아직 응모 내역이 없어요.'));
+    for(const h of state.history){$('draw-history').append(node('p',h.draw_date+' · '+h.prize_name+' · '+(!h.won?'미당첨':h.status==='completed'?'당첨 / 지급 완료':'당첨 / 지급 대기')));}
+  }
+  async function refresh(){
+    if(busy)return;busy=true;state=null;render();message('응모 정보를 확인하는 중…');
+    try{state=await api();message(state.used?'오늘 응모를 완료했어요.':state.draws.some(d=>d.enabled)?'원하는 상품을 선택하세요.':'현재 뽑기 운영 준비 중입니다.');}
+    catch(e){message(e.status===401?'로그인 후 이용할 수 있어요.':'응모 정보를 불러오지 못했어요. 다시 조회해주세요.');}
+    finally{busy=false;render();}
+  }
+  async function enter(d){
+    if(busy||!state||state.used||!d.enabled)return;
+    if(!confirm(d.name+' 무료 응모권 1장을 사용할까요? 도토리는 차감되지 않아요.'))return;
+    busy=true;render();message('🎁 결과 확인 중…');$('draw-result').classList.add('draw-spin');
+    let result='';
+    try{
+      const r=await api({action:'draw',code:d.code});
+      if(!r.draw)throw Error('결과 확인 필요');
+      result=(r.already?'기존 응모 결과: ':'')+(r.draw.won?'🎉 '+r.draw.prize_name+' 당첨!':'아쉽지만 이번에는 미당첨이에요.');
+    }catch(e){result='응모 결과 확인: '+e.message+' · 내역을 확인해주세요.';}
+    finally{$('draw-result').classList.remove('draw-spin');busy=false;await refresh();message(result+' '+$('draw-result').textContent);}
+  }
+  $('draw-refresh').onclick=refresh;
+  panel.addEventListener('toggle',()=>{if(panel.open)refresh();});
+  if(panel.open)refresh();
+})();
+</script></body></html>
