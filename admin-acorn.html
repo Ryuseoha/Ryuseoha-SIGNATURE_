@@ -1,1 +1,522 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>도토리 관리자</title><style>body{background:#151018;color:#f9e4bd;font:16px system-ui;margin:auto;max-width:680px;padding:24px}section{border:1px solid #8b7049;border-radius:16px;padding:16px;margin:16px 0}input,button{box-sizing:border-box;width:100%;padding:12px;margin:5px 0;border-radius:9px;border:1px solid #8b7049;font:inherit}button{background:#e9c98b;color:#231b12}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:inherit}</style><a href="playground.html">‹ 놀이터</a><h1>🌰 도토리 관리자</h1><section><label>관리자 비밀번호<input id="pw" type="password" autocomplete="off"></label><button id="users">회원 조회 (최대 100명)</button><pre id="out" aria-live="polite"></pre></section><section><h2>수동 지급·차감</h2><input id="uid" placeholder="회원 ID"><input id="amount" type="number" placeholder="지급 양수 / 차감 음수"><input id="reason" placeholder="사유"><button id="adjust">잔액 변경</button></section><section><h2>상품 등록</h2><input id="name" placeholder="상품명"><input id="desc" placeholder="설명"><input id="price" type="number" placeholder="도토리 가격"><input id="stock" type="number" placeholder="재고"><button id="product">상품 등록</button></section><p>SOOP 자동 적립 및 시청자 교환은 아직 비활성 상태입니다.</p><script>const el=id=>document.getElementById(id);async function send(body){try{const r=await fetch('/api/acorn/data',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+el('pw').value},body:JSON.stringify(body)});const d=await r.json();el('out').textContent=JSON.stringify(d,null,2);if(!r.ok)alert(d.error||'실패');else if(body.action!=='users')alert('완료');}catch{alert('연결 실패')}}el('users').onclick=()=>send({action:'users'});el('adjust').onclick=()=>{if(confirm('잔액을 변경할까요?'))send({action:'adjust',user_id:el('uid').value,amount:Number(el('amount').value),reason:el('reason').value})};el('product').onclick=()=>send({action:'product',name:el('name').value,description:el('desc').value,price:Number(el('price').value),stock:Number(el('stock').value)});</script></html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도토리 관리자</title>
+
+<style>
+body{
+  background:#151018;
+  color:#f9e4bd;
+  font:16px system-ui;
+  margin:auto;
+  max-width:680px;
+  padding:24px
+}
+section{
+  border:1px solid #8b7049;
+  border-radius:16px;
+  padding:16px;
+  margin:16px 0
+}
+input,button,select{
+  box-sizing:border-box;
+  width:100%;
+  padding:12px;
+  margin:5px 0;
+  border-radius:9px;
+  border:1px solid #8b7049;
+  font:inherit
+}
+button{
+  background:#e9c98b;
+  color:#231b12
+}
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+a{color:inherit}
+#orderAdmin select{
+  background:#261f2b;
+  color:#f9e4bd
+}
+.order-card{
+  border:1px solid #8b7049;
+  border-radius:12px;
+  padding:14px;
+  margin:12px 0;
+  background:#211a25;
+  overflow-wrap:anywhere
+}
+.order-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap
+}
+.order-meta{
+  margin:8px 0;
+  line-height:1.65;
+  white-space:pre-line
+}
+.order-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap
+}
+.order-actions button{
+  flex:1;
+  min-width:120px
+}
+.cancel-order{
+  color:#f5c3c3;
+  background:transparent;
+  border-color:#b88080
+}
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed
+}
+#orderNotice{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+[hidden]{display:none!important}
+</style>
+</head>
+
+<body>
+
+<a href="playground.html">‹ 놀이터</a>
+
+<h1>🌰 도토리 관리자</h1>
+
+<section>
+  <label>
+    관리자 비밀번호
+    <input id="pw" type="password" autocomplete="off">
+  </label>
+  <button id="users">회원 조회 (최대 100명)</button>
+  <pre id="out" aria-live="polite"></pre>
+</section>
+
+<section>
+  <h2>수동 지급·차감</h2>
+  <input id="uid" placeholder="회원 ID">
+  <input id="amount" type="number" placeholder="지급 양수 / 차감 음수">
+  <input id="reason" placeholder="사유">
+  <button id="adjust">잔액 변경</button>
+</section>
+
+<section>
+  <h2>상품 등록</h2>
+  <input id="name" placeholder="상품명">
+  <input id="desc" placeholder="설명">
+  <input id="price" type="number" placeholder="도토리 가격">
+  <input id="stock" type="number" placeholder="재고">
+  <button id="product">상품 등록</button>
+</section>
+
+<section id="orderAdmin">
+
+  <h2>📦 도토리 상점 주문 관리</h2>
+
+  <p>
+    위 관리자 비밀번호를 입력한 뒤
+    주문을 조회하세요.
+  </p>
+
+  <label for="orderFilter">주문 상태</label>
+
+  <select id="orderFilter">
+    <option value="pending">지급 대기</option>
+    <option value="all">전체 주문</option>
+    <option value="completed">지급 완료</option>
+    <option value="cancelled">취소 및 환불 완료</option>
+  </select>
+
+  <button id="orderLoad" type="button">
+    주문 조회 / 새로고침
+  </button>
+
+  <p id="orderNotice" role="status" aria-live="polite">
+    아직 조회하지 않았습니다.
+  </p>
+
+  <div id="orderList"></div>
+
+  <button id="orderMore" type="button" hidden>
+    이전 주문 더 보기
+  </button>
+
+  <small>
+    지급 대기 주문만 취소할 수 있습니다.
+    취소 시 결제 도토리와 재고 1개가 복구됩니다.
+    실제 상품 지급 후 지급 완료를 눌러주세요.
+    지급 완료된 주문은 취소할 수 없습니다.
+  </small>
+
+</section>
+
+<p>
+  SOOP 자동 적립은
+  <a href="chat-test.html">실시간 적립 관리자</a>
+  에서 실행하세요.
+</p>
+
+<script>
+const el = id => document.getElementById(id);
+
+async function send(body) {
+  try {
+    const r = await fetch('/api/acorn/data', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        Authorization:'Bearer '+el('pw').value
+      },
+      body:JSON.stringify(body)
+    });
+
+    const d = await r.json();
+
+    el('out').textContent =
+      JSON.stringify(d,null,2);
+
+    if(!r.ok){
+      alert(d.error || '실패');
+    }else if(body.action !== 'users'){
+      alert('완료');
+    }
+  }catch{
+    alert('연결 실패');
+  }
+}
+
+el('users').onclick = () =>
+  send({action:'users'});
+
+el('adjust').onclick = () => {
+  if(confirm('잔액을 변경할까요?')){
+    send({
+      action:'adjust',
+      user_id:el('uid').value,
+      amount:Number(el('amount').value),
+      reason:el('reason').value
+    });
+  }
+};
+
+el('product').onclick = () =>
+  send({
+    action:'product',
+    name:el('name').value,
+    description:el('desc').value,
+    price:Number(el('price').value),
+    stock:Number(el('stock').value)
+  });
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+
+  const labels = {
+    pending:'지급 대기',
+    completed:'지급 완료',
+    cancelled:'취소 및 환불 완료',
+    fulfilled:'지급 완료',
+    canceled:'취소',
+    refunded:'환불 완료'
+  };
+
+  const fmt = n =>
+    Number(n).toLocaleString('ko-KR');
+
+  let busy = false;
+  let next = null;
+  let authVersion = 0;
+
+  function element(tag,value,className){
+    const n = document.createElement(tag);
+
+    if(value != null){
+      n.textContent = String(value);
+    }
+
+    if(className){
+      n.className = className;
+    }
+
+    return n;
+  }
+
+  function notice(message){
+    $('orderNotice').textContent = message;
+  }
+
+  function controls(){
+    $('orderLoad').disabled = busy;
+    $('orderFilter').disabled = busy;
+    $('orderMore').disabled = busy;
+    $('orderMore').hidden = !next;
+
+    $('orderList')
+      .querySelectorAll('button')
+      .forEach(b => b.disabled = busy);
+  }
+
+  function clear(){
+    $('orderList').replaceChildren();
+    next = null;
+    controls();
+  }
+
+  async function request(body){
+
+    const pw = $('pw').value;
+
+    if(!pw){
+      throw Error('관리자 비밀번호를 먼저 입력해주세요.');
+    }
+
+    const response = await fetch(
+      '/api/acorn/data',
+      {
+        method:'POST',
+        cache:'no-store',
+        credentials:'same-origin',
+        headers:{
+          'Content-Type':'application/json',
+          Authorization:'Bearer '+pw
+        },
+        body:JSON.stringify(body)
+      }
+    );
+
+    let d;
+
+    try{
+      d = await response.json();
+    }catch{
+      throw Error('서버 응답을 확인할 수 없습니다.');
+    }
+
+    if(!response.ok || !d.success){
+      throw Error(d.error || '주문 처리 실패');
+    }
+
+    return d;
+  }
+
+  function renderOrder(o){
+
+    const card = element(
+      'article',null,'order-card'
+    );
+
+    const head = element(
+      'div',null,'order-head'
+    );
+
+    head.append(
+      element('strong','주문 #'+o.id),
+      element('span',labels[o.status] || o.status)
+    );
+
+    const date = new Date(o.created_at);
+
+    const when = Number.isNaN(date.getTime())
+      ? '-'
+      : date.toLocaleString(
+          'ko-KR',
+          {timeZone:'Asia/Seoul'}
+        );
+
+    const meta = element(
+      'div',
+      [
+        '구매자: '+(o.nickname || '닉네임 없음')
+          +' ('+o.user_id+')',
+        '상품: '+(o.product_name || '상품 #'+o.product_id),
+        '결제: 🌰 '+fmt(o.price)+'개',
+        '주문일: '+when
+      ].join('\n'),
+      'order-meta'
+    );
+
+    card.append(head,meta);
+
+    if(o.status === 'pending'){
+
+      const actions = element(
+        'div',null,'order-actions'
+      );
+
+      const complete = element(
+        'button','지급 완료'
+      );
+
+      const cancel = element(
+        'button','취소 및 환불','cancel-order'
+      );
+
+      complete.type = 'button';
+      cancel.type = 'button';
+
+      complete.onclick = () =>
+        process(o,'complete');
+
+      cancel.onclick = () =>
+        process(o,'cancel');
+
+      actions.append(complete,cancel);
+      card.append(actions);
+    }
+
+    $('orderList').append(card);
+  }
+
+  async function load(append = false){
+
+    if(busy) return;
+
+    busy = true;
+
+    const version = authVersion;
+
+    controls();
+
+    if(!append) clear();
+
+    notice('주문을 조회하는 중입니다…');
+
+    try{
+
+      const d = await request({
+        action:'orders',
+        status:$('orderFilter').value,
+        before:append ? next : null
+      });
+
+      if(version !== authVersion) return;
+
+      if(!Array.isArray(d.orders)){
+        throw Error('주문 목록 형식 오류');
+      }
+
+      for(const o of d.orders){
+        renderOrder(o);
+      }
+
+      next = d.next || null;
+
+      notice(
+        $('orderList').children.length
+        ? '조회된 주문 '
+          +$('orderList').children.length+'건'
+        : '해당하는 주문이 없습니다.'
+      );
+
+    }catch(e){
+
+      if(version === authVersion){
+        notice(e.message+' 다시 조회해주세요.');
+      }
+
+    }finally{
+
+      busy = false;
+      controls();
+    }
+  }
+
+  async function process(o,operation){
+
+    if(busy) return;
+
+    if(!$('pw').value){
+      notice('관리자 비밀번호를 먼저 입력해주세요.');
+      return;
+    }
+
+    const question =
+      operation === 'complete'
+      ? '실제 상품을 이미 지급했나요? 지급 완료 후 이 화면에서 취소할 수 없습니다.'
+      : '아직 상품을 지급하지 않은 주문인가요? 도토리 '
+        +fmt(o.price)+'개와 재고 1개가 복구됩니다.';
+
+    if(!confirm(
+      '주문 #'+o.id+' / '
+      +(o.nickname || o.user_id)
+      +'\n'+question
+    )) return;
+
+    busy = true;
+
+    const version = authVersion;
+
+    controls();
+
+    notice('주문 처리 중입니다…');
+
+    let result;
+
+    try{
+
+      const d = await request({
+        action:'order_action',
+        order_id:String(o.id),
+        operation
+      });
+
+      result = d.already
+        ? '이미 처리된 주문입니다. 추가 차감이나 환불은 하지 않았습니다.'
+        : operation === 'complete'
+          ? '지급 완료 처리되었습니다.'
+          : '취소 및 환불 완료. 도토리와 재고가 복구되었습니다.';
+
+    }catch(e){
+
+      result = e.message
+        +' 처리 상태를 다시 조회합니다.';
+
+    }finally{
+
+      busy = false;
+      controls();
+    }
+
+    if(version !== authVersion) return;
+
+    await load();
+
+    if(version === authVersion){
+      notice(
+        result+'\n'+$('orderNotice').textContent
+      );
+    }
+  }
+
+  $('orderLoad').onclick = () => load();
+
+  $('orderMore').onclick = () => load(true);
+
+  $('orderFilter').onchange = () => load();
+
+  $('pw').addEventListener('input',() => {
+    authVersion++;
+    clear();
+    notice('관리자 비밀번호가 변경되었습니다. 다시 조회해주세요.');
+  });
+
+})();
+</script>
+
+</body>
+</html>
