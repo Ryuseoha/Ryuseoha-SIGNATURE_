@@ -396,8 +396,9 @@ async function connect(){
    d.clientId
   );
 
+if (typeof sdk.init === 'function') {
   await sdk.init();
-
+}
   await sdk.setAuth(d.accessToken);
 
   sdk.handleMessageReceived(receive);
