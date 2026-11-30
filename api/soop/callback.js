@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const safeReturnUrl = require('./_return-url');
+const chatTest = require('./chat-test');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -75,10 +76,28 @@ module.exports = async function handler(req, res) {
     const token = await tokenResponse.json();
 
     if (!tokenResponse.ok || !token.access_token) {
-      return res.status(401).json({
-        error: 'SOOP 토큰 발급 실패'
-      });
-    }
+  return res.status(401).json({
+    error: 'SOOP 토큰 발급 실패'
+  });
+}
+
+if (chatTest.isChatTest(state, secret)) {
+  return chatTest.finish(
+    res,
+    token.access_token,
+    secret,
+    clearState
+  );
+}
+
+if (chatTest.isChatTest(state, secret)) {
+  return chatTest.finish(
+    res,
+    token.access_token,
+    secret,
+    clearState
+  );
+}
 
     const userResponse = await fetch(
       'https://openapi.sooplive.com/validate/live/status',
