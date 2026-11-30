@@ -4,8 +4,9 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
 
-  if (req.method === 'GET') {
-    return res.status(200).send(`
+if (req.method === 'GET') {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(200).send(`
       <!DOCTYPE html>
       <html lang="ko">
       <meta charset="UTF-8">
