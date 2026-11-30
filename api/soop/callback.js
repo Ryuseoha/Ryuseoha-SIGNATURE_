@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const safeReturnUrl = require('./_return-url');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -38,8 +39,18 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const clearState =
-    '__Host-soop_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+  const savedReturn = cookies.match(
+    /(?:^|;\s*)__Host-soop_return=([^;]+)/
+  )?.[1];
+  let returnUrl = '/playground.html';
+  try {
+    returnUrl = safeReturnUrl(decodeURIComponent(savedReturn || ''));
+  } catch {}
+
+  const clearState = [
+    '__Host-soop_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+    '__Host-soop_return=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
+  ];
 
   res.setHeader('Set-Cookie', clearState);
 
@@ -150,12 +161,15 @@ console.warn('SOOP_LOGIN_CHECK', {
       .digest('base64url');
 
     res.setHeader('Set-Cookie', [
-      clearState,
+      ...clearState,
       `__Host-acorn_session=${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`
     ]);
 
+    const target = new URL(returnUrl, 'https://local.invalid');
+    target.searchParams.set('soop', 'success');
+
     return res.redirect(
-      302, '/playground.html?soop=success'
+      302, target.pathname + target.search + target.hash
     );
 
   } catch (error) {

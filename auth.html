@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로그인 | 류서하</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#21191e;color:#fff4e9;font-family:'Gowun Batang',serif;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #c9a57733}
+header a{color:#e8cd96;text-decoration:none;font-weight:700}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.card{width:100%;max-width:400px;text-align:center}
+h1{margin:0 0 6px;font-size:26px}
+.sub{margin:0 0 28px;color:#d9c4a8;font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border:0;border-radius:12px;font:700 16px 'Gowun Batang',serif;cursor:pointer;text-decoration:none}
+.btn-primary{background:#e8cd96;color:#302419}
+.btn-primary:hover{background:#f2dcae}
+.btn-ghost{background:transparent;color:#e8cd96;border:1px solid #c9a57799;margin-top:10px}
+.join{margin:18px 0 6px;font-size:14px;color:#d9c4a8}
+.join strong{color:#fff4e9}
+.note{font-size:12px;line-height:1.7;color:#a8968a;margin:14px 0 0}
+.profile{background:#38292ee8;border:1px solid #c9a577;border-radius:18px;padding:20px;margin-bottom:16px}
+.profile b{font-size:20px}
+.profile p{margin:8px 0 0;color:#e8cd96}
+.error{background:#5a2a2a;border:1px solid #c96b6b;border-radius:12px;padding:12px;margin-bottom:16px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">류서하 시그</a>
+  <a href="/playground.html">류플단 놀이터 🌰</a>
+</header>
+<main>
+  <div class="card">
+    <h1 id="title">로그인</h1>
+    <p class="sub" id="sub">SOOP 계정으로 로그인하세요</p>
+
+    <div class="error" id="error" hidden></div>
+
+    <section id="guest">
+      <a class="btn btn-primary" id="loginBtn" href="/api/soop/login">SOOP 계정으로 로그인</a>
+      <p class="join">처음이신가요? <strong>첫 로그인 시 자동으로 가입</strong>됩니다.</p>
+      <p class="note">
+        버튼을 누르면 SOOP 공식 로그인 화면으로 이동합니다.<br>
+        SOOP 비밀번호는 이 사이트에 입력되거나 저장되지 않으며,<br>
+        SOOP 회원 아이디만 받아 도토리 회원으로 등록합니다.<br>
+        SOOP 계정이 없다면 <a href="https://www.sooplive.com" target="_blank" rel="noopener" style="color:#e8cd96">SOOP에서 가입하기</a>
+      </p>
+    </section>
+
+    <section id="member" hidden>
+      <div class="profile">
+        <b id="nick"></b>
+        <p id="acorns"></p>
+      </div>
+      <a class="btn btn-primary" id="backBtn" href="/playground.html">계속하기</a>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">로그아웃</button>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get('returnUrl') || '/playground.html';
+  // 같은 사이트 내부 경로만 허용
+  const returnUrl = /^\/(?!\/)[^\\\s]*$/.test(raw) && !raw.startsWith('/auth') && !raw.startsWith('/api/')
+    ? raw : '/playground.html';
+
+  const $ = id => document.getElementById(id);
+  $('loginBtn').href = '/api/soop/login?returnUrl=' + encodeURIComponent(returnUrl);
+  $('backBtn').href = returnUrl;
+
+  const err = params.get('error');
+  if (err) { $('error').textContent = err; $('error').hidden = false; }
+
+  fetch('/api/soop/me', { cache: 'no-store', credentials: 'same-origin' })
+    .then(r => r.ok ? r.json() : null)
+    .then(me => {
+      if (!me || !me.loggedIn) return;
+      $('guest').hidden = true;
+      $('member').hidden = false;
+      $('title').textContent = '로그인됨';
+      $('sub').textContent = '류플단 회원으로 로그인되어 있어요';
+      $('nick').textContent = me.nickname || me.user_id;
+      $('acorns').textContent = '🌰 도토리 ' + Number(me.acorns || 0).toLocaleString() + '개';
+    })
+    .catch(() => {});
+
+  $('logoutBtn').addEventListener('click', () => {
+    fetch('/api/soop/logout', { method: 'POST', credentials: 'same-origin' })
+      .finally(() => location.replace('/auth.html?returnUrl=' + encodeURIComponent(returnUrl)));
+  });
+})();
+</script>
+</body>
+</html>
