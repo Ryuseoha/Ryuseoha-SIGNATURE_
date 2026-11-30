@@ -976,6 +976,125 @@ el('product').onclick = () =>
 })();
 
 </script>
+<script>
+(() => {
 
+  const pw = document.getElementById('pw');
+
+  const section = document.createElement('section');
+
+  section.innerHTML = `
+    <h2>🔍 회원 ID 직접 검색</h2>
+
+    <input id="directMemberId"
+      placeholder="SOOP 아이디 입력"
+      value="spar5800">
+
+    <button id="directMemberSearch">
+      회원 검색
+    </button>
+
+    <button id="directMemberSelect" hidden>
+      이 회원 지급·차감 선택
+    </button>
+
+    <pre id="directMemberResult">
+검색 대기 중
+    </pre>
+  `;
+
+  pw.closest('section').after(section);
+
+  const $ = id => document.getElementById(id);
+
+  let selected = '';
+
+  $('directMemberSearch').onclick = async () => {
+
+    selected = '';
+
+    $('directMemberSelect').hidden = true;
+
+    $('directMemberSearch').disabled = true;
+
+    $('directMemberResult').textContent =
+      '조회 중...';
+
+    try {
+
+      const r = await fetch('/api/acorn/data',{
+        method:'POST',
+        cache:'no-store',
+        headers:{
+          'Content-Type':'application/json',
+          Authorization:'Bearer '+pw.value
+        },
+        body:JSON.stringify({
+          action:'member_lookup',
+          user_id:$('directMemberId').value.trim()
+        })
+      });
+
+      const d = await r.json();
+
+      if(!r.ok || !d.success){
+        throw Error(d.error || '조회 실패');
+      }
+
+      const u = d.users[0];
+
+      if(!u){
+
+        $('directMemberResult').textContent =
+          '등록된 회원이 없습니다.';
+
+        return;
+      }
+
+      selected = u.user_id;
+
+      $('directMemberResult').textContent =
+        '아이디: '+u.user_id+'\n'+
+        '닉네임: '+u.nickname+'\n'+
+        '도토리: '+
+        Number(u.acorns).toLocaleString()+'개';
+
+      $('directMemberSelect').hidden = false;
+
+    }catch(e){
+
+      $('directMemberResult').textContent =
+        e.message;
+
+    }finally{
+
+      $('directMemberSearch').disabled = false;
+
+    }
+
+  };
+
+  $('directMemberSelect').onclick = () => {
+
+    document.getElementById('uid').value =
+      selected;
+
+    document.getElementById('amount').focus();
+
+  };
+
+  pw.addEventListener('input',()=>{
+
+    selected = '';
+
+    $('directMemberSelect').hidden = true;
+
+    $('directMemberResult').textContent =
+      '다시 검색해주세요.';
+
+  });
+
+})();
+</script>
 </body>
 </html>
