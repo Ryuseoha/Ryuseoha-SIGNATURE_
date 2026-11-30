@@ -100,7 +100,117 @@ module.exports = async (req, res) => {
   }
 
   try {
+    if (req.method === 'POST') {
 
+      let adminBody;
+
+      try {
+        adminBody = typeof req.body === 'string'
+          ? JSON.parse(req.body)
+          : req.body || {};
+      } catch {
+        return res.status(400).json({
+          success: false,
+          error: '요청 형식 오류'
+        });
+      }
+
+      if (adminBody?.action === 'admin_draw') {
+
+        const adminSecret =
+          process.env.ACORN_ADMIN_PASSWORD;
+
+        const supplied = String(
+          req.headers.authorization || ''
+        ).replace(/^Bearer /, '');
+
+        if (
+          !adminSecret ||
+          adminSecret.length < 24 ||
+          !crypto.timingSafeEqual(
+            crypto.createHash('sha256')
+              .update(adminSecret).digest(),
+            crypto.createHash('sha256')
+              .update(supplied).digest()
+          )
+        ) {
+          return res.status(401).json({
+            success: false,
+            error: '관리자 인증 실패'
+          });
+        }
+
+        if (
+          req.headers.origin !==
+          'https://ryuseoha-signature.vercel.app'
+        ) {
+          return res.status(403).json({
+            success: false,
+            error: '허용되지 않는 요청'
+          });
+        }
+
+        if (
+          !/^application\/json(?:\s*;|$)/i.test(
+            String(req.headers['content-type'] || '')
+          )
+        ) {
+          return res.status(415).json({
+            success: false,
+            error: '요청 형식 오류'
+          });
+        }
+
+        const op = adminBody.operation;
+
+        if (
+          !['list', 'photo_toggle', 'complete']
+            .includes(op)
+        ) {
+          return res.status(400).json({
+            success: false,
+            error: '지원하지 않는 작업'
+          });
+        }
+
+        if (
+          op === 'photo_toggle' &&
+          typeof adminBody.enabled !== 'boolean'
+        ) {
+          return res.status(400).json({
+            success: false,
+            error: '설정 정보 오류'
+          });
+        }
+
+        if (
+          op === 'complete' &&
+          (
+            typeof adminBody.id !== 'string' ||
+            !/^[1-9][0-9]{0,18}$/.test(adminBody.id) ||
+            BigInt(adminBody.id) > 9223372036854775807n
+          )
+        ) {
+          return res.status(400).json({
+            success: false,
+            error: '당첨 번호 오류'
+          });
+        }
+
+        const result = await db(
+          'rpc/acorn_admin_draw',
+          {
+            p_action: op,
+            p_id: op === 'complete'
+              ? adminBody.id : null,
+            p_enabled: op === 'photo_toggle'
+              ? adminBody.enabled : null
+          }
+        );
+
+        return res.json(result);
+      }
+    }
     const s = session();
 
     if (!s) {
