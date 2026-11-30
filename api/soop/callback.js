@@ -88,7 +88,7 @@ module.exports = async function handler(req, res) {
 
     if (
       !userResponse.ok ||
-      user.result !== 1 ||
+      (user.result !== 1 && user.result !== '1') ||
       typeof userId !== 'string' ||
       !userId.trim() ||
       userId.length > 128
