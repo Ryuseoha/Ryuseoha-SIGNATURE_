@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+  <title>류플단 로그인 테스트</title>
+  <style>
+    body {
+      background: #201923;
+      color: #f5dfb0;
+      font-family: sans-serif;
+      text-align: center;
+      padding: 35px 20px;
+    }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 15px;
+      margin: 10px 0;
+      border: 0;
+      border-radius: 12px;
+      font-size: 16px;
+    }
+    button {
+      background: #e8cd96;
+      color: #302419;
+      font-weight: bold;
+    }
+    form {
+      max-width: 400px;
+      margin: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌰 류플단</h1>
+  <h2>방송인 연결 테스트</h2>
+
+  <form method="POST" action="/api/soop/chat-test">
+    <input type="password" name="password"
+      placeholder="도토리 관리자 비밀번호"
+      required>
+    <button type="submit">SOOP 방송인 연결</button>
+  </form>
+</body>
+</html>
