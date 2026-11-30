@@ -289,7 +289,112 @@ module.exports = async (req, res) => {
       ORDER_INPUT_INVALID:
         '주문 정보 오류'
     };
+const originalAcornHandler = module.exports;
 
+module.exports = async (req,res) => {
+
+  let b;
+
+  try {
+    b = typeof req.body === 'string'
+      ? JSON.parse(req.body)
+      : req.body;
+  } catch {}
+
+  if (
+    req.method !== 'POST' ||
+    b?.action !== 'member_lookup'
+  ) {
+    return originalAcornHandler(req,res);
+  }
+
+  res.setHeader('Cache-Control','no-store');
+
+  const password = process.env.ACORN_ADMIN_PASSWORD;
+  const supplied = String(
+    req.headers.authorization || ''
+  ).replace(/^Bearer /,'');
+
+  const hash = v => require('crypto')
+    .createHash('sha256')
+    .update(String(v))
+    .digest();
+
+  if (
+    !password ||
+    password.length < 24 ||
+    !require('crypto').timingSafeEqual(
+      hash(password),hash(supplied)
+    )
+  ) {
+    return res.status(401).json({
+      error:'관리자 인증 실패'
+    });
+  }
+
+  if (
+    req.headers.origin !==
+    'https://ryuseoha-signature.vercel.app'
+  ) {
+    return res.status(403).json({
+      error:'접근 거부'
+    });
+  }
+
+  const id = String(b.user_id || '').trim();
+
+  if(!/^[A-Za-z0-9_-]{1,64}$/.test(id)){
+    return res.status(400).json({
+      error:'회원 ID 확인 필요'
+    });
+  }
+
+  const url = process.env.SUPABASE_URL;
+
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY;
+
+  if(!url || !key){
+    return res.status(503).json({
+      error:'DB 설정 필요'
+    });
+  }
+
+  try {
+
+    const r = await fetch(
+      url.replace(/\/$/,'') +
+      '/rest/v1/acorn_users' +
+      '?select=user_id,nickname,acorns' +
+      '&user_id=eq.' + encodeURIComponent(id) +
+      '&limit=1',
+      {
+        headers:{
+          apikey:key,
+          Authorization:'Bearer '+key
+        }
+      }
+    );
+
+    if(!r.ok) throw Error('DB 오류');
+
+    const users = await r.json();
+
+    return res.json({
+      success:true,
+      users
+    });
+
+  } catch {
+
+    return res.status(500).json({
+      error:'회원 조회 실패'
+    });
+
+  }
+
+};
     if (Object.hasOwn(messages, e.dbMessage)) {
       return res.status(409).json({
         error: messages[e.dbMessage]
