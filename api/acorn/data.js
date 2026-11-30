@@ -406,3 +406,113 @@ module.exports = async (req,res) => {
     });
   }
 };
+;(() => {
+  const previousHandler = module.exports;
+  const crypto = require('crypto');
+
+  module.exports = async (req, res) => {
+    let body;
+
+    try {
+      body = typeof req.body === 'string'
+        ? JSON.parse(req.body)
+        : req.body;
+    } catch {}
+
+    if (
+      req.method !== 'POST' ||
+      body?.action !== 'member_lookup'
+    ) {
+      return previousHandler(req, res);
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+
+    const pw = process.env.ACORN_ADMIN_PASSWORD;
+    const supplied = String(
+      req.headers.authorization || ''
+    ).replace(/^Bearer /, '');
+
+    const hash = v => crypto
+      .createHash('sha256')
+      .update(String(v))
+      .digest();
+
+    if (
+      !pw || pw.length < 24 ||
+      !crypto.timingSafeEqual(
+        hash(pw), hash(supplied)
+      )
+    ) {
+      return res.status(401).json({
+        error: '관리자 인증 실패'
+      });
+    }
+
+    if (
+      req.headers.origin !==
+      'https://ryuseoha-signature.vercel.app'
+    ) {
+      return res.status(403).json({
+        error: '접근 거부'
+      });
+    }
+
+    if (
+      !/^application\/json(?:\s*;|$)/i.test(
+        req.headers['content-type'] || ''
+      )
+    ) {
+      return res.status(415).json({
+        error: 'JSON 요청 필요'
+      });
+    }
+
+    const id = String(body.user_id || '').trim();
+
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+      return res.status(400).json({
+        error: '회원 ID 확인'
+      });
+    }
+
+    const url = process.env.SUPABASE_URL;
+    const key =
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SECRET_KEY;
+
+    if (!url || !key) {
+      return res.status(503).json({
+        error: 'DB 설정 필요'
+      });
+    }
+
+    try {
+      const r = await fetch(
+        url.replace(/\/$/, '') +
+        '/rest/v1/acorn_users' +
+        '?select=user_id,nickname,acorns' +
+        '&user_id=eq.' + encodeURIComponent(id) +
+        '&limit=1',
+        {
+          headers: {
+            apikey: key,
+            Authorization: 'Bearer ' + key
+          }
+        }
+      );
+
+      if (!r.ok) throw Error('DB 오류');
+
+      return res.json({
+        success: true,
+        users: await r.json()
+      });
+
+    } catch {
+      return res.status(500).json({
+        error: '회원 검색 실패'
+      });
+    }
+  };
+})();
