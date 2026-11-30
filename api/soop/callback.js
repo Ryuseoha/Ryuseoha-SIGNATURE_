@@ -84,6 +84,15 @@ module.exports = async function handler(req, res) {
     );
 
     const user = await userResponse.json();
+
+console.warn('SOOP_LOGIN_CHECK', {
+  status: userResponse.status,
+  result: /^-?\d{1,10}$/.test(String(user.result))
+    ? String(user.result) : 'unknown',
+  hasData: !!user.data,
+  userIdType: typeof user.data?.user_id,
+  hasUserId: !!user.data?.user_id
+});
     const userId = user.data?.user_id;
 
     if (
