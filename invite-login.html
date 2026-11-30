@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>류플단 간편 로그인</title>
+<style>
+*{box-sizing:border-box}
+body{
+  min-height:100vh;
+  margin:0;
+  padding:24px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(
+    circle at top,#49364b,#18121d
+  );
+  color:#f5dfb0;
+  font-family:sans-serif;
+}
+.card{
+  width:100%;
+  max-width:420px;
+  text-align:center;
+  background:#2b2130;
+  border:1px solid #c6a36b;
+  padding:30px 24px;
+  border-radius:25px;
+  box-shadow:0 0 35px #c6a36b25;
+}
+.crown{
+  font-size:55px;
+  color:#e8cd96;
+}
+h1{margin:12px 0}
+button,a{
+  display:block;
+  width:100%;
+  padding:15px;
+  margin-top:15px;
+  border:0;
+  border-radius:12px;
+  font-size:16px;
+  font-weight:bold;
+  text-decoration:none;
+  background:#e8cd96;
+  color:#302419;
+  cursor:pointer;
+}
+button:disabled{opacity:.5}
+#logout{
+  background:transparent;
+  border:1px solid #c6a36b;
+  color:#e8cd96;
+}
+#balance{
+  font-size:30px;
+  font-weight:bold;
+}
+#status{line-height:1.7}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="card">
+<div class="crown">♛</div>
+<h1>류플단 놀이터</h1>
+<p>PRIVATE FAN CLUB</p>
+
+<p id="status" role="status">
+회원 정보를 확인하고 있습니다.
+</p>
+
+<button id="login" hidden>
+초대 링크로 로그인
+</button>
+
+<div id="member" hidden>
+<h2 id="nickname"></h2>
+<p>나의 도토리</p>
+<div id="balance"></div>
+<a href="/playground.html">놀이터 입장</a>
+<button id="logout">로그아웃</button>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let token = new URLSearchParams(
+  location.hash.slice(1)
+).get('token');
+
+history.replaceState(null,'',location.pathname);
+
+async function api(body){
+  const r = await fetch('/api/soop/invite',{
+    method:'POST',
+    credentials:'same-origin',
+    headers:{
+      'Content-Type':'application/json'
+    },
+    body:JSON.stringify(body)
+  });
+
+  const d = await r.json();
+
+  if(!r.ok || !d.success){
+    throw new Error(d.error || '요청 실패');
+  }
+
+  return d;
+}
+
+async function loadMember(){
+  const r = await fetch('/api/soop/me',{
+    cache:'no-store',
+    credentials:'same-origin'
+  });
+
+  if(r.status === 401){
+    $('member').hidden = true;
+    $('status').textContent =
+      '관리자에게 개인 초대 링크를 요청해주세요.';
+    return;
+  }
+
+  if(!r.ok){
+    throw new Error('회원 정보 조회 실패');
+  }
+
+  const d = await r.json();
+
+  if(!d.loggedIn){
+    $('member').hidden = true;
+    $('status').textContent =
+      '관리자에게 개인 초대 링크를 요청해주세요.';
+    return;
+  }
+
+  $('status').textContent = '✅ 회원 로그인 완료';
+  $('nickname').textContent = d.nickname + '님 환영합니다!';
+  $('balance').textContent =
+    '🌰 ' + Number(d.acorns || 0).toLocaleString('ko-KR') + '개';
+
+  $('login').hidden = true;
+  $('member').hidden = false;
+}
+
+$('login').onclick = async () => {
+  $('login').disabled = true;
+  $('status').textContent = '로그인 중...';
+
+  try{
+    await api({
+      action:'redeem',
+      token:token
+    });
+
+    token = null;
+    $('login').hidden = true;
+    await loadMember();
+
+  }catch(e){
+    $('status').textContent = e.message;
+  }finally{
+    $('login').disabled = false;
+  }
+};
+
+$('logout').onclick = async () => {
+  try{
+    await api({action:'logout'});
+    location.replace('/invite-login.html');
+  }catch(e){
+    $('status').textContent = e.message;
+  }
+};
+
+if(token && /^[0-9a-f]{64}$/.test(token)){
+  $('login').hidden = false;
+  $('status').textContent =
+    '개인 초대 링크가 확인되었습니다. 로그인 버튼을 눌러주세요.';
+}else{
+  loadMember().catch(e => {
+    $('status').textContent = e.message;
+  });
+}
+</script>
+
+</body>
+</html>
