@@ -27,30 +27,33 @@ module.exports = async (req, res) => {
       }
     );
 
-    if (!r.ok) throw Error('DB 요청 실패');
+    if (!r.ok) {
+      let detail;
+      try {
+        detail = await r.json();
+      } catch {}
+
+      const error = new Error('DB 요청 실패');
+      error.dbMessage = detail?.message;
+      throw error;
+    }
 
     return r.status === 204 ? null : r.json();
   };
 
+  const validId = x =>
+    typeof x === 'string' &&
+    /^[1-9][0-9]{0,18}$/.test(x) &&
+    BigInt(x) <= 9223372036854775807n;
+
   try {
 
     if (req.method === 'GET') {
-
       const [top, rank, products] =
         await Promise.all([
-
-          db(
-            'acorn_users?select=nickname,acorns&order=acorns.desc,user_id.asc&limit=50'
-          ),
-
-          db(
-            'acorn_rankings?select=period,category,rank,nickname,score&order=period.asc,category.asc,rank.asc'
-          ),
-
-          db(
-            'acorn_products?select=id,name,description,price,stock&active=eq.true&order=id'
-          )
-
+          db('acorn_users?select=nickname,acorns&order=acorns.desc,user_id.asc&limit=50'),
+          db('acorn_rankings?select=period,category,rank,nickname,score&order=period.asc,category.asc,rank.asc'),
+          db('acorn_products?select=id,name,description,price,stock&active=eq.true&order=id')
         ]);
 
       const rankings = rank.map(r => ({
@@ -59,16 +62,12 @@ module.exports = async (req, res) => {
         category: r.category,
         rank: r.rank,
         score: r.score,
-
         starballoons:
           r.category === 'support' ? r.score : null,
-
         chat_count:
           r.category === 'chat' ? r.score : null,
-
         starballoon_rank:
           r.category === 'support' ? r.rank : null,
-
         chat_rank:
           r.category === 'chat' ? r.rank : null
       }));
@@ -103,9 +102,23 @@ module.exports = async (req, res) => {
       });
     }
 
-    const b = typeof req.body === 'string'
-      ? JSON.parse(req.body)
-      : req.body || {};
+    let b;
+
+    try {
+      b = typeof req.body === 'string'
+        ? JSON.parse(req.body)
+        : req.body || {};
+    } catch {
+      return res.status(400).json({
+        error: '요청 형식 오류'
+      });
+    }
+
+    if (!b || typeof b !== 'object') {
+      return res.status(400).json({
+        error: '요청 형식 오류'
+      });
+    }
 
     if (b.action === 'users') {
       return res.json(await db(
@@ -114,7 +127,6 @@ module.exports = async (req, res) => {
     }
 
     if (b.action === 'adjust') {
-
       if (
         typeof b.user_id !== 'string' ||
         !Number.isSafeInteger(b.amount) ||
@@ -142,7 +154,6 @@ module.exports = async (req, res) => {
     }
 
     if (b.action === 'product') {
-
       if (
         typeof b.name !== 'string' ||
         !b.name.trim() ||
@@ -176,15 +187,117 @@ module.exports = async (req, res) => {
       ));
     }
 
+    if (
+      b.action === 'orders' ||
+      b.action === 'order_action'
+    ) {
+
+      if (
+        req.headers.origin !==
+        'https://ryuseoha-signature.vercel.app'
+      ) {
+        return res.status(403).json({
+          error: '허용되지 않는 요청'
+        });
+      }
+
+      if (
+        !/^application\/json(?:\s*;|$)/i.test(
+          String(req.headers['content-type'] || '')
+        )
+      ) {
+        return res.status(415).json({
+          error: '요청 형식 오류'
+        });
+      }
+
+      if (b.action === 'orders') {
+
+        if (
+          !['all', 'pending', 'completed', 'cancelled']
+            .includes(b.status) ||
+          (b.before != null && !validId(b.before))
+        ) {
+          return res.status(400).json({
+            error: '조회 조건 오류'
+          });
+        }
+
+        const rows = await db(
+          'rpc/acorn_admin_orders',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              p_status: b.status,
+              p_before: b.before ?? null
+            })
+          }
+        );
+
+        return res.json({
+          success: true,
+          orders: rows.slice(0, 50),
+          next: rows.length > 50
+            ? rows[49].id
+            : null
+        });
+      }
+
+      if (
+        !validId(b.order_id) ||
+        !['complete', 'cancel'].includes(b.operation)
+      ) {
+        return res.status(400).json({
+          error: '주문 정보 오류'
+        });
+      }
+
+      const result = await db(
+        'rpc/acorn_admin_order_action',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            p_order: b.order_id,
+            p_action: b.operation
+          })
+        }
+      );
+
+      return res.json({
+        success: true,
+        ...result
+      });
+    }
+
     return res.status(400).json({
       error: '지원하지 않는 작업'
     });
 
   } catch (e) {
 
-    return res.status(500).json({
-      error: '데이터베이스 요청 실패. 설정 및 SQL 확인 필요'
-    });
+    const messages = {
+      ORDER_NOT_FOUND:
+        '주문이 없습니다.',
+      ORDER_NOT_PENDING:
+        '이미 처리된 주문입니다. 목록을 다시 조회해주세요.',
+      ORDER_INVALID_PRICE:
+        '주문 가격을 확인해주세요.',
+      ORDER_PRODUCT_MISSING:
+        '상품 정보가 없어 환불할 수 없습니다.',
+      ORDER_USER_MISSING:
+        '회원 정보가 없어 환불할 수 없습니다.',
+      ORDER_INPUT_INVALID:
+        '주문 정보 오류'
+    };
 
+    if (Object.hasOwn(messages, e.dbMessage)) {
+      return res.status(409).json({
+        error: messages[e.dbMessage]
+      });
+    }
+
+    return res.status(500).json({
+      error: '데이터베이스 요청 실패. 처리 결과를 목록에서 확인한 후 다시 시도해주세요.'
+    });
   }
 };
