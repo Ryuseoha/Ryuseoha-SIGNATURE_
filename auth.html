@@ -3,98 +3,368 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>로그인 | 류서하</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#21191e;color:#fff4e9;font-family:'Gowun Batang',serif;display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #c9a57733}
-header a{color:#e8cd96;text-decoration:none;font-weight:700}
-main{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 16px}
-.card{width:100%;max-width:400px;text-align:center}
+body{
+ margin:0;
+ min-height:100vh;
+ background:#21191e;
+ color:#fff4e9;
+ font-family:'Gowun Batang',serif;
+ display:flex;
+ flex-direction:column
+}
+header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:16px 20px;
+ border-bottom:1px solid #c9a57733
+}
+header a{
+ color:#e8cd96;
+ text-decoration:none;
+ font-weight:700
+}
+main{
+ flex:1;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:32px 16px
+}
+.card{
+ width:100%;
+ max-width:400px;
+ text-align:center
+}
 h1{margin:0 0 6px;font-size:26px}
-.sub{margin:0 0 28px;color:#d9c4a8;font-size:14px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border:0;border-radius:12px;font:700 16px 'Gowun Batang',serif;cursor:pointer;text-decoration:none}
-.btn-primary{background:#e8cd96;color:#302419}
+.sub{
+ margin:0 0 28px;
+ color:#d9c4a8;
+ font-size:14px
+}
+.crown{
+ font-size:48px;
+ color:#e8cd96;
+ margin-bottom:15px
+}
+.btn{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ width:100%;
+ padding:15px;
+ border:0;
+ border-radius:12px;
+ font:700 16px 'Gowun Batang',serif;
+ cursor:pointer;
+ text-decoration:none
+}
+.btn-primary{
+ background:#e8cd96;
+ color:#302419
+}
 .btn-primary:hover{background:#f2dcae}
-.btn-ghost{background:transparent;color:#e8cd96;border:1px solid #c9a57799;margin-top:10px}
-.join{margin:18px 0 6px;font-size:14px;color:#d9c4a8}
+.btn-ghost{
+ background:transparent;
+ color:#e8cd96;
+ border:1px solid #c9a57799;
+ margin-top:10px
+}
+.btn-disabled{
+ background:#382e33;
+ color:#a8968a;
+ margin-top:10px;
+ cursor:default
+}
+.join{
+ margin:18px 0 6px;
+ font-size:14px;
+ color:#d9c4a8
+}
 .join strong{color:#fff4e9}
-.note{font-size:12px;line-height:1.7;color:#a8968a;margin:14px 0 0}
-.profile{background:#38292ee8;border:1px solid #c9a577;border-radius:18px;padding:20px;margin-bottom:16px}
-.profile b{font-size:20px}
-.profile p{margin:8px 0 0;color:#e8cd96}
-.error{background:#5a2a2a;border:1px solid #c96b6b;border-radius:12px;padding:12px;margin-bottom:16px;font-size:14px}
+.note{
+ font-size:12px;
+ line-height:1.8;
+ color:#a8968a;
+ margin:14px 0 0
+}
+.profile{
+ background:#38292ee8;
+ border:1px solid #c9a577;
+ border-radius:18px;
+ padding:20px;
+ margin-bottom:16px
+}
+.profile b{font-size:22px}
+.profile p{
+ margin:8px 0 0;
+ color:#e8cd96
+}
+.error{
+ background:#5a2a2a;
+ border:1px solid #c96b6b;
+ border-radius:12px;
+ padding:12px;
+ margin-bottom:16px;
+ font-size:14px
+}
+input{
+ width:100%;
+ padding:15px;
+ border:1px solid #c9a57777;
+ border-radius:12px;
+ background:#38292e;
+ color:#fff4e9;
+ font-size:16px;
+ margin-bottom:12px
+}
+input::placeholder{color:#b8a89c}
+.status{
+ color:#9ed8a7;
+ font-size:13px;
+ margin-bottom:10px
+}
 [hidden]{display:none!important}
 </style>
 </head>
+
 <body>
+
 <header>
-  <a href="/">류서하 시그</a>
-  <a href="/playground.html">류플단 놀이터 🌰</a>
+ <a href="/">류서하 시그</a>
+ <a href="/playground.html">류플단 놀이터 🌰</a>
 </header>
+
 <main>
-  <div class="card">
-    <h1 id="title">로그인</h1>
-    <p class="sub" id="sub">SOOP 계정으로 로그인하세요</p>
+<div class="card">
 
-    <div class="error" id="error" hidden></div>
+ <div class="crown">♛</div>
+ <h1 id="title">류플단 간편 로그인</h1>
+ <p class="sub" id="sub">
+ 회원 정보를 확인하고 있습니다.
+ </p>
 
-    <section id="guest">
-      <a class="btn btn-primary" id="loginBtn" href="/api/soop/login">SOOP 계정으로 로그인</a>
-      <p class="join">처음이신가요? <strong>첫 로그인 시 자동으로 가입</strong>됩니다.</p>
-      <p class="note">
-        버튼을 누르면 SOOP 공식 로그인 화면으로 이동합니다.<br>
-        SOOP 비밀번호는 이 사이트에 입력되거나 저장되지 않으며,<br>
-        SOOP 회원 아이디만 받아 도토리 회원으로 등록합니다.<br>
-        SOOP 계정이 없다면 <a href="https://www.sooplive.com" target="_blank" rel="noopener" style="color:#e8cd96">SOOP에서 가입하기</a>
-      </p>
-    </section>
+ <div class="error" id="error" hidden></div>
 
-    <section id="member" hidden>
-      <div class="profile">
-        <b id="nick"></b>
-        <p id="acorns"></p>
-      </div>
-      <a class="btn btn-primary" id="backBtn" href="/playground.html">계속하기</a>
-      <button class="btn btn-ghost" id="logoutBtn" type="button">로그아웃</button>
-    </section>
+ <section id="guest" hidden>
+
+  <form id="inviteForm">
+   <input id="inviteLink"
+    type="password"
+    autocomplete="off"
+    spellcheck="false"
+    placeholder="개인 초대 링크 붙여넣기"
+    required>
+
+   <button class="btn btn-primary" type="submit">
+    개인 초대 링크로 로그인
+   </button>
+  </form>
+
+  <button class="btn btn-ghost"
+   id="requestBtn" type="button">
+   신규 회원 초대 요청 방법
+  </button>
+
+  <div id="requestInfo" hidden>
+   <p class="join">
+    류서하 또는 관리자에게<br>
+    SOOP 아이디와 닉네임을 알려주세요.
+   </p>
+
+   <a class="btn btn-ghost"
+    href="https://www.sooplive.com/station/smkim82372"
+    target="_blank" rel="noopener noreferrer">
+    류서하 방송국 바로가기
+   </a>
   </div>
+
+  <button class="btn btn-disabled"
+   type="button" disabled>
+   SOOP 공식 로그인 · 승인 대기 중
+  </button>
+
+  <p class="note">
+   현재 개인 초대 링크로 임시 운영 중입니다.<br>
+   최초 인증 후 같은 브라우저에서 7일간<br>
+   로그인 상태가 유지됩니다.<br><br>
+   SOOP 비밀번호는 입력하지 않아도 됩니다.<br>
+   개인 초대 링크는 타인에게 공유하지 마세요.
+  </p>
+
+ </section>
+
+ <section id="member" hidden>
+
+  <div class="profile">
+   <div class="status">● 회원 로그인 완료</div>
+   <b id="nick"></b>
+   <p id="acorns"></p>
+  </div>
+
+  <a class="btn btn-primary"
+   id="backBtn" href="/playground.html">
+   놀이터 입장
+  </a>
+
+  <button class="btn btn-ghost"
+   id="logoutBtn" type="button">
+   로그아웃
+  </button>
+
+ </section>
+
+</div>
 </main>
+
 <script>
-(function () {
-  const params = new URLSearchParams(location.search);
-  const raw = params.get('returnUrl') || '/playground.html';
-  // 같은 사이트 내부 경로만 허용
-  const returnUrl = /^\/(?!\/)[^\\\s]*$/.test(raw) && !raw.startsWith('/auth') && !raw.startsWith('/api/')
-    ? raw : '/playground.html';
+(function(){
 
-  const $ = id => document.getElementById(id);
-  $('loginBtn').href = '/api/soop/login?returnUrl=' + encodeURIComponent(returnUrl);
-  $('backBtn').href = returnUrl;
+ const $ = id => document.getElementById(id);
 
-  const err = params.get('error');
-  if (err) { $('error').textContent = err; $('error').hidden = false; }
+ const params = new URLSearchParams(location.search);
 
-  fetch('/api/soop/me', { cache: 'no-store', credentials: 'same-origin' })
-    .then(r => r.ok ? r.json() : null)
-    .then(me => {
-      if (!me || !me.loggedIn) return;
-      $('guest').hidden = true;
-      $('member').hidden = false;
-      $('title').textContent = '로그인됨';
-      $('sub').textContent = '류플단 회원으로 로그인되어 있어요';
-      $('nick').textContent = me.nickname || me.user_id;
-      $('acorns').textContent = '🌰 도토리 ' + Number(me.acorns || 0).toLocaleString() + '개';
-    })
-    .catch(() => {});
+ const raw = params.get('returnUrl') || '/playground.html';
 
-  $('logoutBtn').addEventListener('click', () => {
-    fetch('/api/soop/logout', { method: 'POST', credentials: 'same-origin' })
-      .finally(() => location.replace('/auth.html?returnUrl=' + encodeURIComponent(returnUrl)));
-  });
+ const allowed = [
+  '/',
+  '/index.html',
+  '/playground.html',
+  '/sig.html',
+  '/excel.html'
+ ];
+
+ let returnUrl = '/playground.html';
+
+ try{
+  const target = new URL(raw,location.origin);
+
+  if(
+   target.origin === location.origin &&
+   allowed.includes(target.pathname)
+  ){
+   returnUrl = target.pathname +
+    target.search + target.hash;
+  }
+ }catch{}
+
+ $('backBtn').href = returnUrl;
+
+ function showError(message){
+  $('error').textContent = message;
+  $('error').hidden = false;
+ }
+
+ function showGuest(){
+  $('guest').hidden = false;
+  $('member').hidden = true;
+  $('title').textContent = '류플단 간편 로그인';
+  $('sub').textContent = '류플단 회원 전용 공간';
+ }
+
+ $('requestBtn').onclick = () => {
+  $('requestInfo').hidden = !$('requestInfo').hidden;
+ };
+
+ $('inviteForm').addEventListener('submit',e=>{
+  e.preventDefault();
+
+  try{
+   const link = new URL($('inviteLink').value.trim());
+
+   if(
+    link.origin !== location.origin ||
+    link.pathname !== '/invite-login.html' ||
+    link.username || link.password ||
+    link.search ||
+    !/^#token=[0-9a-f]{64}$/.test(link.hash)
+   ){
+    throw new Error('invalid');
+   }
+
+   $('inviteLink').value = '';
+
+   location.assign('/invite-login.html' + link.hash);
+
+  }catch{
+   showError('관리자가 발급한 올바른 개인 초대 링크를 입력해주세요.');
+  }
+ });
+
+ fetch('/api/soop/me',{
+  cache:'no-store',
+  credentials:'same-origin'
+ })
+ .then(async r=>{
+  if(r.status === 401) return null;
+  if(!r.ok) throw new Error('조회 실패');
+  return r.json();
+ })
+ .then(me=>{
+
+  if(!me || !me.loggedIn){
+   showGuest();
+   return;
+  }
+
+  $('guest').hidden = true;
+  $('member').hidden = false;
+
+  $('title').textContent = '류플단 회원';
+  $('sub').textContent = '환영합니다 ♡';
+
+  $('nick').textContent =
+   me.nickname || me.user_id;
+
+  $('acorns').textContent =
+   '🌰 나의 도토리 ' +
+   Number(me.acorns || 0).toLocaleString('ko-KR') +
+   '개';
+
+ })
+ .catch(()=>{
+  showGuest();
+  showError('회원 정보 조회에 실패했습니다. 다시 접속해주세요.');
+ });
+
+ $('logoutBtn').onclick = async () => {
+
+  $('logoutBtn').disabled = true;
+
+  try{
+   const r = await fetch('/api/soop/invite',{
+    method:'POST',
+    credentials:'same-origin',
+    headers:{
+     'Content-Type':'application/json'
+    },
+    body:JSON.stringify({action:'logout'})
+   });
+
+   if(!r.ok) throw new Error('로그아웃 실패');
+
+   const d = await r.json();
+   if(!d.success) throw new Error('로그아웃 실패');
+
+   location.replace('/auth.html');
+
+  }catch{
+   showError('로그아웃에 실패했습니다. 다시 시도해주세요.');
+   $('logoutBtn').disabled = false;
+  }
+ };
+
 })();
 </script>
+
 </body>
 </html>
