@@ -1,47 +1,483 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1">
-  <title>류플단 로그인 테스트</title>
-  <style>
-    body {
-      background: #201923;
-      color: #f5dfb0;
-      font-family: sans-serif;
-      text-align: center;
-      padding: 35px 20px;
-    }
-    input, button {
-      box-sizing: border-box;
-      width: 100%;
-      padding: 15px;
-      margin: 10px 0;
-      border: 0;
-      border-radius: 12px;
-      font-size: 16px;
-    }
-    button {
-      background: #e8cd96;
-      color: #302419;
-      font-weight: bold;
-    }
-    form {
-      max-width: 400px;
-      margin: auto;
-    }
-  </style>
-</head>
-<body>
-  <h1>🌰 류플단</h1>
-  <h2>방송인 연결 테스트</h2>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>류플단 실시간 방송 연동</title>
 
-  <form method="POST" action="/api/soop/chat-test">
-    <input type="password" name="password"
-      placeholder="도토리 관리자 비밀번호"
-      required>
-    <button type="submit">SOOP 방송인 연결</button>
-  </form>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:25px 16px;
+ background:#21191e;
+ color:#f5dfb0;
+ font-family:sans-serif
+}
+.card{
+ max-width:650px;
+ margin:auto;
+ padding:24px;
+ background:#2b2130;
+ border:1px solid #c6a36b;
+ border-radius:24px
+}
+h1,h2,p{text-align:center}
+input,button{
+ width:100%;
+ padding:15px;
+ margin:8px 0;
+ border-radius:12px;
+ font-size:16px
+}
+input{
+ border:1px solid #c6a36b;
+ background:#38292e;
+ color:white
+}
+button{
+ border:0;
+ background:#e8cd96;
+ color:#302419;
+ font-weight:bold;
+ cursor:pointer
+}
+button:disabled{opacity:.5}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+ margin:20px 0
+}
+.item{
+ background:#38292e;
+ border-radius:15px;
+ padding:18px 8px;
+ text-align:center
+}
+.number{
+ font-size:30px;
+ font-weight:bold;
+ margin-top:10px
+}
+#status{
+ padding:15px;
+ background:#38292e;
+ border-radius:12px;
+ line-height:1.7
+}
+#logs{
+ background:#18121d;
+ padding:15px;
+ border-radius:12px;
+ min-height:150px;
+ max-height:400px;
+ overflow:auto;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ font-size:13px;
+ line-height:1.8
+}
+.green{color:#9ed8a7}
+.note{
+ color:#b8a89c;
+ font-size:13px;
+ line-height:1.8
+}
+[hidden]{display:none!important}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<h1>♛ 류플단</h1>
+<h2>실시간 방송 연동 관리</h2>
+
+<p class="note">
+현재는 테스트 모드입니다.<br>
+실제 도토리는 지급되지 않습니다.
+</p>
+
+<form id="authForm" method="post">
+
+<input id="password"
+ type="password"
+ placeholder="도토리 관리자 비밀번호"
+ autocomplete="off"
+ required>
+
+<button id="connectBtn" type="submit">
+SOOP 방송인 연결
+</button>
+
+</form>
+
+<p id="status">● 방송 서버 연결 대기 중</p>
+
+<div class="grid">
+
+<div class="item">
+🎈 수신 별풍선
+<div class="number" id="balloons">0</div>
+</div>
+
+<div class="item">
+💬 적립 대상 채팅
+<div class="number" id="chats">0</div>
+</div>
+
+<div class="item">
+🌰 예상 후원 적립
+<div class="number" id="balloonAcorns">0</div>
+</div>
+
+<div class="item">
+🚫 제외 채팅
+<div class="number" id="excluded">0</div>
+</div>
+
+</div>
+
+<p class="green">
+별풍선 1개 = 도토리 25개<br>
+채팅 5회 = 도토리 10개
+</p>
+
+<button id="disconnectBtn" hidden>
+방송 연결 종료
+</button>
+
+<h3>실시간 수신 기록</h3>
+
+<pre id="logs">연결 대기 중...</pre>
+
+<p class="note">
+테스트 중에는 이 화면을 닫지 마세요.<br>
+기존 회원 정보와 도토리 잔액은 변경되지 않습니다.
+</p>
+
+</div>
+
+<script src="https://static.sooplive.com/build/chat-sdk/sooplive-chat-sdk.js"></script>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const OWNER = 'smkim82372';
+
+let sdk = null;
+let verified = false;
+let balloons = 0;
+let chats = 0;
+let excluded = 0;
+
+function status(text){
+ $('status').textContent = text;
+}
+
+function log(text){
+
+ const time = new Date()
+  .toLocaleTimeString('ko-KR');
+
+ $('logs').textContent =
+  ('[' + time + '] ' + text + '\n' +
+   $('logs').textContent).slice(0,20000);
+}
+
+function update(){
+
+ $('balloons').textContent =
+  balloons.toLocaleString('ko-KR');
+
+ $('chats').textContent =
+  chats.toLocaleString('ko-KR');
+
+ $('excluded').textContent =
+  excluded.toLocaleString('ko-KR');
+
+ $('balloonAcorns').textContent =
+  (balloons * 25).toLocaleString('ko-KR');
+}
+
+async function api(body,password){
+
+ const headers = {
+  'Content-Type':'application/json'
+ };
+
+ if(password){
+  headers.Authorization = 'Bearer ' + password;
+ }
+
+ const r = await fetch('/api/soop/chat-test',{
+  method:'POST',
+  credentials:'same-origin',
+  cache:'no-store',
+  headers,
+  body:JSON.stringify(body)
+ });
+
+ const d = await r.json();
+
+ if(!r.ok || !d.success){
+  throw new Error(d.error || '연결 실패');
+ }
+
+ return d;
+}
+
+$('authForm').onsubmit = async e => {
+
+ e.preventDefault();
+
+ $('connectBtn').disabled = true;
+
+ status('방송인 인증 요청 중...');
+
+ try{
+
+  const d = await api(
+   {action:'start'},
+   $('password').value
+  );
+
+  $('password').value = '';
+
+  const target = new URL(d.url);
+
+  if(
+   target.origin !==
+   'https://openapi.sooplive.com'
+  ){
+   throw new Error('인증 주소 확인 필요');
+  }
+
+  location.assign(target.href);
+
+ }catch(e){
+
+  status(e.message);
+  $('connectBtn').disabled = false;
+
+ }
+};
+
+function receive(action,message){
+
+ if(action === 'LOGIN'){
+
+  log('채팅 서버 로그인 이벤트 수신');
+
+  return;
+ }
+
+ if(action === 'JOIN'){
+
+  if(message?.userId !== OWNER){
+
+   verified = false;
+
+   status('류서하 방송인 계정으로 연결해주세요.');
+
+   log('방송인 계정 불일치');
+
+   sdk.disconnect();
+
+   return;
+  }
+
+  verified = true;
+
+  status('🟢 방송인 인증 및 채팅 연결 완료');
+
+  log('방송인 계정 확인 완료');
+
+  return;
+ }
+
+ if(!verified) return;
+
+ if(!message || typeof message !== 'object'){
+  return;
+ }
+
+ if(action === 'BALLOON_GIFTED'){
+
+  const count = Number(message.count);
+
+  if(
+   message.bjId !== OWNER ||
+   typeof message.userId !== 'string' ||
+   !message.userId ||
+   !Number.isSafeInteger(count) ||
+   count <= 0
+  ){
+   log('후원 데이터 확인 필요');
+   return;
+  }
+
+  if(message.fromVod === true){
+   log('VOD 후원: 테스트 집계 제외');
+   return;
+  }
+
+  balloons += count;
+
+  log(
+   '🎈 별풍선 ' + count +
+   '개 수신 / 예상 도토리 +' +
+   (count * 25)
+  );
+
+  log(
+   '후원 데이터 항목: ' +
+   Object.keys(message).join(', ')
+  );
+
+  update();
+ }
+
+ if(action === 'MESSAGE'){
+
+  const userStatus = message.userStatus;
+
+  if(
+   typeof message.userId !== 'string' ||
+   !message.userId ||
+   message.userId === OWNER ||
+   !userStatus ||
+   userStatus.isManager !== false ||
+   userStatus.isBJ !== false ||
+   userStatus.isGuest !== false
+  ){
+
+   excluded++;
+
+   log('적립 제외 채팅 수신');
+
+  }else{
+
+   chats++;
+
+   log('💬 일반 회원 채팅 수신');
+
+   if(chats === 1){
+    log(
+     '채팅 데이터 항목: ' +
+     Object.keys(message).join(', ')
+    );
+   }
+
+  }
+
+  update();
+ }
+}
+
+async function connect(){
+
+ $('authForm').hidden = true;
+
+ status('SOOP SDK 연결 중...');
+
+ try{
+
+  if(!window.SOOP?.ChatSDK){
+   throw new Error('SOOP SDK 로딩 실패');
+  }
+
+  const d = await api({action:'token'});
+
+  sdk = new window.SOOP.ChatSDK(
+   d.clientId
+  );
+
+  await sdk.init();
+
+  await sdk.setAuth(d.accessToken);
+
+  sdk.handleMessageReceived(receive);
+
+  if(typeof sdk.handleChatClosed === 'function'){
+
+   sdk.handleChatClosed(()=>{
+
+    verified = false;
+
+    status('🔴 방송 채팅 연결 종료');
+
+    log('채팅 연결 종료');
+
+   });
+
+  }
+
+  if(typeof sdk.handleError === 'function'){
+
+   sdk.handleError(()=>{
+
+    log('SDK 오류 이벤트 발생');
+
+   });
+
+  }
+
+  await sdk.connect();
+
+  $('disconnectBtn').hidden = false;
+
+  if(!verified){
+   status('채팅 연결 요청 완료 · 방송인 확인 대기');
+  }
+
+ }catch(e){
+
+  verified = false;
+
+  if(sdk){
+   try{sdk.disconnect()}catch{}
+  }
+
+  status('방송 연결 실패. 방송 상태 및 인증을 확인해주세요.');
+
+  log('SDK 연결 실패');
+
+  $('authForm').hidden = false;
+ }
+}
+
+$('disconnectBtn').onclick = () => {
+
+ verified = false;
+
+ if(sdk){
+  sdk.disconnect();
+ }
+
+ status('● 방송 연결 종료');
+
+ $('disconnectBtn').hidden = true;
+ $('authForm').hidden = false;
+
+ log('관리자가 연결을 종료했습니다.');
+
+};
+
+const params = new URLSearchParams(location.search);
+
+if(params.get('connected') === '1'){
+
+ history.replaceState(
+  null,'','/chat-test.html'
+ );
+
+ connect();
+}
+</script>
+
 </body>
 </html>
