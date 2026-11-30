@@ -87,11 +87,15 @@ module.exports = async function handler(req, res) {
 
 console.warn('SOOP_LOGIN_CHECK', {
   status: userResponse.status,
-  result: /^-?\d{1,10}$/.test(String(user.result))
-    ? String(user.result) : 'unknown',
-  hasData: !!user.data,
-  userIdType: typeof user.data?.user_id,
-  hasUserId: !!user.data?.user_id
+  result: user.result === 1 || user.result === '1'
+    ? 'success' : 'other',
+  rootKeys: Object.keys(user),
+  dataType: typeof user.data,
+  dataIsArray: Array.isArray(user.data),
+  dataKeys: Object.keys(user.data || {}),
+  firstItemKeys: Array.isArray(user.data)
+    ? Object.keys(user.data[0] || {})
+    : []
 });
     const userId = user.data?.user_id;
 
