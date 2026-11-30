@@ -206,56 +206,68 @@
   panel.dataset.drawReady = '1';
   const wrap = panel.querySelector('.poster-wrap');
   panel.querySelector('summary strong').textContent = '🎁 류플단 행운의 뽑기';
+  panel.id = 'paid-draw';
   const style = document.createElement('style');
-  style.textContent = `#free-draw .draw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#free-draw article{padding:12px;overflow-wrap:anywhere}#free-draw button{width:100%;padding:10px 6px;margin-top:10px;border:1px solid #c9a577;border-radius:12px;background:#e8cb92;color:#302431;font:700 14px 'Gowun Batang',serif;cursor:pointer}#free-draw button:disabled{opacity:.48;cursor:not-allowed}#free-draw h3{color:#f5d29a;text-align:center}#free-draw #draw-result{color:#f5d29a;text-align:center;overflow-wrap:anywhere}#free-draw .draw-spin{animation:drawPulse .5s alternate infinite}@keyframes drawPulse{to{transform:scale(1.04);opacity:.65}}@media(prefers-reduced-motion:reduce){#free-draw .draw-spin{animation:none}}`;
+  style.textContent = `#paid-draw .draw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#paid-draw article{padding:12px;overflow-wrap:anywhere}#paid-draw button{width:100%;padding:10px 6px;margin-top:10px;border:1px solid #c9a577;border-radius:12px;background:#e8cb92;color:#302431;font:700 14px 'Gowun Batang',serif;cursor:pointer}#paid-draw button:disabled{opacity:.48;cursor:not-allowed}#paid-draw h3{color:#f5d29a;text-align:center}#paid-draw #draw-result{color:#f5d29a;text-align:center;overflow-wrap:anywhere}#paid-draw #draw-rules{margin:12px 0;padding:10px;border:1px solid #c9a577;border-radius:12px}#paid-draw #draw-rules summary{font-size:14px;cursor:pointer}#paid-draw #draw-rates p{font-size:14px;margin:7px 0}#paid-draw .draw-spin{animation:drawPulse .5s alternate infinite}@keyframes drawPulse{to{transform:scale(1.04);opacity:.65}}@media(prefers-reduced-motion:reduce){#paid-draw .draw-spin{animation:none}}`;
   document.head.append(style);
-  panel.id = 'free-draw';
-  wrap.innerHTML = '<p id="draw-ticket">무료 응모권 확인 중</p><small>후원과 무관하게 회원당 하루 1회 · 도토리 차감 없음</small><p id="draw-result" role="status" aria-live="polite"></p><div id="draw-cards" class="draw-grid"></div><h3>나의 응모 및 당첨 내역</h3><div id="draw-history"></div><button id="draw-refresh" type="button">응모 내역 새로고침</button>';
+  wrap.innerHTML = '<p id="draw-balance">보유 도토리 확인 중</p><small>당첨·미당첨 모두 표시된 도토리가 차감됩니다.</small><details id="draw-rules"><summary>당첨 확률 및 이용 안내</summary><div id="draw-rates"></div><small>매회 독립적으로 판정되며 이전 결과가 다음 당첨을 보장하지 않습니다.</small></details><p id="draw-result" role="status" aria-live="polite"></p><div id="draw-cards" class="draw-grid"></div><button id="draw-retry" type="button" hidden>이전 요청 결과 확인 / 재시도</button><h3>나의 뽑기 및 당첨 내역</h3><div id="draw-history"></div><button id="draw-refresh" type="button">잔액 및 내역 새로고침</button>';
   const $ = id => document.getElementById(id);
   const icons = {photo_simple:'📸',photo_normal:'💌',nyam_3:'🍔',nyam_5:'🍕',nyam_10:'🍗'};
-  let state = null, busy = false;
-  const node = (tag,text) => {const n=document.createElement(tag); n.textContent=text; return n;};
-  const message = text => {$('draw-result').textContent=text;};
-  async function api(body){
-    const r=await fetch('/api/acorn/draw',{cache:'no-store',credentials:'same-origin',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
-    const d=await r.json();
-    if(!r.ok || d.success!==true){const e=Error(d.error||'요청 실패');e.status=r.status;throw e;}
-    return d;
-  }
+  const codes=Object.keys(icons);
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const fmt=n=>Number(n).toLocaleString('ko-KR');
+  const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
+  const message=text=>{$('draw-result').textContent=text;};
+  const key=u=>'ryupldan-paid-draw-pending-v1:'+u;
+  let state=null, member=null, pending=null, busy=false, storageOK=true;
+  function readPending(u){const raw=localStorage.getItem(key(u));if(!raw)return null;const p=JSON.parse(raw);if(!p||p.user_id!==u||!codes.includes(p.code)||!uuid.test(p.request_id)||!Number.isSafeInteger(p.cost)||p.cost<1||!Number.isInteger(p.win_rate)||p.win_rate<0||p.win_rate>100)throw Error('저장된 요청 확인 필요');return p;}
+  async function json(path,body){const r=await fetch(path,{cache:'no-store',credentials:'same-origin',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});let d;try{d=await r.json();}catch{throw Error('서버 응답 확인 필요');}if(!r.ok){const e=Error(d.error||'요청 실패');e.status=r.status;throw e;}return d;}
+  async function getMember(){const d=await json('/api/soop/me');if(!d.loggedIn||typeof d.user_id!=='string')throw Error('로그인 필요');return d;}
+  async function getState(){const d=await json('/api/acorn/draw?mode=paid');if(d.success!==true||d.mode!=='paid'||!Array.isArray(d.draws)||!Array.isArray(d.history))throw Error('새 뽑기 API 연결 확인 필요');return d;}
+  function valid(d){return codes.includes(d.code)&&Number.isSafeInteger(Number(d.cost))&&Number(d.cost)>0&&Number.isInteger(Number(d.win_rate))&&Number(d.win_rate)>=0&&Number(d.win_rate)<=100;}
   function render(){
     $('draw-refresh').disabled=busy;
-    $('draw-cards').replaceChildren(); $('draw-history').replaceChildren();
-    $('draw-ticket').textContent=state?'오늘의 무료 응모권 '+state.remaining+'장':'무료 응모권 확인 필요';
+    $('draw-retry').hidden=!pending; $('draw-retry').disabled=busy||!storageOK||!member;
+    $('draw-cards').replaceChildren();$('draw-history').replaceChildren();$('draw-rates').replaceChildren();
+    $('draw-balance').textContent=state?'나의 도토리 · 🌰 '+fmt(state.balance)+'개':'보유 도토리 확인 필요';
     if(!state)return;
-    for(const d of state.draws){
+    for(const d of state.draws.filter(valid)){
       const card=node('article','');
-      card.append(node('strong',(icons[d.code]||'🎁')+' '+d.name),node('b','당첨 확률 '+d.win_rate+'%'));
-      const btn=node('button',!d.enabled?'운영 준비 중':state.used?'오늘 응모 완료':'무료 응모하기');
-      btn.type='button';btn.disabled=busy||!d.enabled||state.used;btn.onclick=()=>enter(d);card.append(btn);$('draw-cards').append(card);
+      card.append(node('strong',icons[d.code]+' '+d.name),node('b','🌰 '+fmt(d.cost)+'개'));
+      const btn=node('button',!d.enabled?'운영 준비 중':pending?'이전 요청 확인 필요':Number(state.balance)<Number(d.cost)?'도토리 부족':'뽑기 시작');
+      btn.type='button';btn.disabled=busy||!storageOK||!!pending||d.enabled!==true||Number(state.balance)<Number(d.cost);btn.onclick=()=>enter(d.code,false);card.append(btn);$('draw-cards').append(card);
+      $('draw-rates').append(node('p',d.name+' · 당첨 '+d.win_rate+'% / 미당첨 '+(100-Number(d.win_rate))+'%'));
     }
-    if(!state.history.length)$('draw-history').append(node('p','아직 응모 내역이 없어요.'));
-    for(const h of state.history){$('draw-history').append(node('p',h.draw_date+' · '+h.prize_name+' · '+(!h.won?'미당첨':h.status==='completed'?'당첨 / 지급 완료':'당첨 / 지급 대기')));}
+    if(!state.history.length)$('draw-history').append(node('p','아직 뽑기 내역이 없어요.'));
+    for(const h of state.history){const date=new Date(h.created_at);$('draw-history').append(node('p',h.prize_name+' · 🌰 '+fmt(h.cost)+'개 · '+(!h.won?'미당첨':h.status==='completed'?'당첨 / 지급 완료':'당첨 / 지급 대기')+' · '+(Number.isNaN(date.getTime())?'-':date.toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}))));}
   }
-  async function refresh(){
-    if(busy)return;busy=true;state=null;render();message('응모 정보를 확인하는 중…');
-    try{state=await api();message(state.used?'오늘 응모를 완료했어요.':state.draws.some(d=>d.enabled)?'원하는 상품을 선택하세요.':'현재 뽑기 운영 준비 중입니다.');}
-    catch(e){message(e.status===401?'로그인 후 이용할 수 있어요.':'응모 정보를 불러오지 못했어요. 다시 조회해주세요.');}
-    finally{busy=false;render();}
+  async function load(){member=await getMember();state=await getState();const check=await getMember();if(check.user_id!==member.user_id)throw Error('로그인 계정 변경');member=check;state.balance=check.acorns;storageOK=true;try{pending=readPending(member.user_id);if(!navigator.locks||!crypto.randomUUID)storageOK=false;}catch{storageOK=false;pending=null;}}
+  async function refresh(){if(busy)return;busy=true;render();message('뽑기 정보를 확인하는 중…');try{await load();message(!storageOK?'안전한 요청 저장을 지원하는 브라우저에서 접속해주세요.':pending?'이전 요청 결과를 확인해주세요.':state.draws.some(d=>d.enabled)?'원하는 상품을 선택하세요.':'현재 뽑기 운영 준비 중입니다.');}catch(e){state=null;member=null;pending=null;message(e.status===401?'로그인 후 이용할 수 있어요.':'뽑기 정보를 불러오지 못했어요. 다시 조회해주세요.');}finally{busy=false;render();}}
+  async function enter(code,retry){
+    if(busy||!member||!storageOK)return;const user=member.user_id;busy=true;render();let result='',reload=false;
+    try{await navigator.locks.request('ryupldan-paid-draw:'+user,{ifAvailable:true},async lock=>{
+      if(!lock){result='다른 탭에서 요청을 처리 중입니다.';return;}
+      await load();if(member.user_id!==user){result='로그인 계정이 변경되었습니다. 다시 확인해주세요.';return;}
+      if(!storageOK){result='요청 저장을 확인해주세요.';return;}
+      if(retry){if(!pending){result='확인할 이전 요청이 없습니다.';return;}code=pending.code;}else if(pending){result='이전 요청부터 확인해주세요.';return;}
+      const d=state.draws.find(x=>x.code===code&&valid(x));
+      if(retry){const h=state.history.find(x=>x.request_id===pending.request_id);if(h){localStorage.removeItem(key(user));pending=null;result=(h.won?'당첨':'미당첨')+' · 이전 요청 처리 확인 완료';return;}if(!d||Number(d.cost)!==pending.cost||Number(d.win_rate)!==pending.win_rate){result='설정이 변경되었습니다. 이전 요청 확인은 관리자에게 문의해주세요.';return;}}
+      else if(!d||d.enabled!==true||Number(state.balance)<Number(d.cost)){result='운영 상태 또는 잔액을 확인해주세요.';return;}
+      if(!confirm((retry?'이전 요청을 같은 번호로 확인합니다. 미처리된 경우 실행될 수 있습니다.\n':'')+d.name+'\n차감: '+fmt(d.cost)+'개\n당첨 확률: '+d.win_rate+'% / 미당첨: '+(100-Number(d.win_rate))+'%\n미당첨이어도 도토리가 차감됩니다. 진행할까요?')){result='요청을 취소했습니다.';return;}
+      if((await getMember()).user_id!==user){result='로그인 계정이 변경되었습니다.';return;}
+      if(!retry){pending={user_id:user,code,request_id:crypto.randomUUID(),cost:Number(d.cost),win_rate:Number(d.win_rate)};localStorage.setItem(key(user),JSON.stringify(pending));}
+      message('결과 확인 중…');$('draw-result').classList.add('draw-spin');
+      let r;try{r=await json('/api/acorn/draw',{action:'paid_draw',code:pending.code,request_id:pending.request_id});}catch(e){if(e.status===409&&/현재 뽑기 운영 시간이 아닙니다|도토리 잔액이 부족합니다|회원 정보가 없습니다|뽑기 설정을 확인해주세요/.test(e.message)){localStorage.removeItem(key(user));pending=null;result=e.message;}else{result='처리 결과를 확정할 수 없습니다. 같은 요청으로 다시 확인해주세요.';}return;}
+      if(r.success!==true||!r.draw||r.draw.request_id!==pending.request_id){result='처리 결과 확인 필요. 같은 요청으로 다시 확인해주세요.';return;}
+      result=(r.already?'이전 요청 확인: ':'')+(r.draw.won?'🎉 '+r.draw.prize_name+' 당첨!':'미당첨')+' · 🌰 '+fmt(r.draw.cost)+'개 차감';
+      localStorage.removeItem(key(user));pending=null;
+      try{sessionStorage.setItem('ryupldan-draw-flash-v2',JSON.stringify({user_id:user,message:result}));reload=true;}catch{}
+    });}catch(e){result='요청을 확인할 수 없습니다. 이전 요청이 남아 있으면 같은 번호로 확인해주세요.';}
+    finally{$('draw-result').classList.remove('draw-spin');busy=false;if(reload){location.reload();}else{await refresh();if(result)message(result+' · '+$('draw-result').textContent);}}
   }
-  async function enter(d){
-    if(busy||!state||state.used||!d.enabled)return;
-    if(!confirm(d.name+' 무료 응모권 1장을 사용할까요? 도토리는 차감되지 않아요.'))return;
-    busy=true;render();message('🎁 결과 확인 중…');$('draw-result').classList.add('draw-spin');
-    let result='';
-    try{
-      const r=await api({action:'draw',code:d.code});
-      if(!r.draw)throw Error('결과 확인 필요');
-      result=(r.already?'기존 응모 결과: ':'')+(r.draw.won?'🎉 '+r.draw.prize_name+' 당첨!':'아쉽지만 이번에는 미당첨이에요.');
-    }catch(e){result='응모 결과 확인: '+e.message+' · 내역을 확인해주세요.';}
-    finally{$('draw-result').classList.remove('draw-spin');busy=false;await refresh();message(result+' '+$('draw-result').textContent);}
-  }
-  $('draw-refresh').onclick=refresh;
+  $('draw-refresh').onclick=refresh;$('draw-retry').onclick=()=>enter(null,true);
   panel.addEventListener('toggle',()=>{if(panel.open)refresh();});
-  if(panel.open)refresh();
+  window.addEventListener('storage',e=>{if(member&&e.key===key(member.user_id)&&!busy&&panel.open)refresh();});
+  (async()=>{try{const raw=sessionStorage.getItem('ryupldan-draw-flash-v2');if(raw){sessionStorage.removeItem('ryupldan-draw-flash-v2');const f=JSON.parse(raw);if((await getMember()).user_id===f.user_id){panel.open=true;await refresh();message(f.message);panel.scrollIntoView({block:'nearest'});return;}}}catch{}if(panel.open)refresh();})();
 })();
 </script></body></html>
