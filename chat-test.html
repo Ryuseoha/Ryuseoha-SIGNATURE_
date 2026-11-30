@@ -97,8 +97,8 @@ button:disabled{opacity:.5}
 <h2>실시간 방송 연동 관리</h2>
 
 <p class="note">
-현재는 테스트 모드입니다.<br>
-실제 도토리는 지급되지 않습니다.
+자동 적립 시작 전에는 테스트 모드입니다.<br>
+실제 적립 시작 후 도토리가 지급됩니다.
 </p>
 
 <form id="authForm" method="post">
@@ -146,17 +146,65 @@ SOOP 방송인 연결
 채팅 5회 = 도토리 10개
 </p>
 
+<p class="note">
+특별 적립 허용 매니저: spar5800<br>
+그 외 매니저 채팅은 적립 제외
+</p>
+
 <button id="disconnectBtn" hidden>
 방송 연결 종료
 </button>
+
+<h3>🌰 실제 자동 적립 관리</h3>
+
+<p id="liveState">자동 적립 OFF</p>
+
+<input id="livePw"
+ type="password"
+ autocomplete="off"
+ placeholder="도토리 관리자 비밀번호">
+
+<input id="liveUser"
+ placeholder="테스트할 시청자 SOOP 아이디">
+
+<label>
+<input id="liveAll" type="checkbox" style="width:auto">
+전체 등록 회원 대상
+</label><br>
+
+<label>
+<input id="liveChat" type="checkbox" checked style="width:auto">
+채팅 적립
+</label><br>
+
+<label>
+<input id="liveBalloon" type="checkbox" style="width:auto">
+별풍선 적립
+</label>
+
+<button id="liveStart">
+실제 적립 시작
+</button>
+
+<button id="liveStop" disabled>
+새 적립 중지
+</button>
+
+<button id="liveRetry" disabled>
+실패한 요청 재시도
+</button>
+
+<p id="liveResult">
+지급 확인: 0개 / 대기: 0건
+</p>
 
 <h3>실시간 수신 기록</h3>
 
 <pre id="logs">연결 대기 중...</pre>
 
 <p class="note">
-테스트 중에는 이 화면을 닫지 마세요.<br>
-기존 회원 정보와 도토리 잔액은 변경되지 않습니다.
+방송 중에는 이 화면을 닫지 마세요.<br>
+실제 적립 관리 페이지는 한 탭에서만 실행해주세요.
 </p>
 
 </div>
@@ -164,15 +212,34 @@ SOOP 방송인 연결
 <script src="https://static.sooplive.com/build/chat-sdk/sooplive-chat-sdk.js"></script>
 
 <script>
+
 const $ = id => document.getElementById(id);
 
 const OWNER = 'smkim82372';
+
+const ALLOWED_MANAGERS = new Set([
+ 'spar5800'
+]);
 
 let sdk = null;
 let verified = false;
 let balloons = 0;
 let chats = 0;
 let excluded = 0;
+
+let active = false;
+let busy = false;
+let sending = false;
+let authToken = '';
+let releaseLock = null;
+
+let targetUser = '';
+let allUsers = false;
+let useChat = false;
+let useBalloon = false;
+let paid = 0;
+
+const queue = [];
 
 function status(text){
  $('status').textContent = text;
@@ -201,6 +268,31 @@ function update(){
 
  $('balloonAcorns').textContent =
   (balloons * 25).toLocaleString('ko-KR');
+}
+
+function eligibleChat(message){
+
+ const s = message?.userStatus;
+
+ if(
+  typeof message?.userId !== 'string' ||
+  !/^[A-Za-z0-9_-]{1,64}$/.test(message.userId) ||
+  message.userId === OWNER ||
+  !s ||
+  s.isBJ !== false ||
+  s.isGuest !== false
+ ){
+  return false;
+ }
+
+ if(s.isManager === false){
+  return true;
+ }
+
+ return (
+  s.isManager === true &&
+  ALLOWED_MANAGERS.has(message.userId)
+ );
 }
 
 async function api(body,password){
@@ -285,6 +377,8 @@ function receive(action,message){
 
    log('방송인 계정 불일치');
 
+   stopLive('방송인 불일치 · 자동 적립 OFF');
+
    sdk.disconnect();
 
    return;
@@ -343,17 +437,7 @@ function receive(action,message){
 
  if(action === 'MESSAGE'){
 
-  const userStatus = message.userStatus;
-
-  if(
-   typeof message.userId !== 'string' ||
-   !message.userId ||
-   message.userId === OWNER ||
-   !userStatus ||
-   userStatus.isManager !== false ||
-   userStatus.isBJ !== false ||
-   userStatus.isGuest !== false
-  ){
+  if(!eligibleChat(message)){
 
    excluded++;
 
@@ -363,7 +447,15 @@ function receive(action,message){
 
    chats++;
 
-   log('💬 일반 회원 채팅 수신');
+   if(ALLOWED_MANAGERS.has(message.userId)){
+
+    log('⭐ 특별 적립 회원: '+message.userId);
+
+   }else{
+
+    log('💬 일반 회원 채팅 수신');
+
+   }
 
    if(chats === 1){
     log(
@@ -371,11 +463,91 @@ function receive(action,message){
      Object.keys(message).join(', ')
     );
    }
-
   }
 
   update();
  }
+
+ if(!active || !verified) return;
+
+ const m = message;
+
+ if(
+  typeof m.userId !== 'string' ||
+  !/^[A-Za-z0-9_-]{1,64}$/.test(m.userId)
+ ) return;
+
+ if(!allUsers && m.userId !== targetUser) return;
+
+ let event;
+
+ if(action === 'MESSAGE' && useChat){
+
+  if(!eligibleChat(m)) return;
+
+  const s = m.userStatus;
+
+  event = {
+   type:'chat',
+   count:1,
+   userStatus:{
+    isManager:s.isManager,
+    isBJ:s.isBJ,
+    isGuest:s.isGuest
+   }
+  };
+
+ }else if(
+  action === 'BALLOON_GIFTED' &&
+  useBalloon
+ ){
+
+  if(
+   m.bjId !== OWNER ||
+   m.fromVod !== false ||
+   m.relaysBroad !== false ||
+   !Number.isSafeInteger(m.count) ||
+   m.count < 1 ||
+   m.count > 1000000
+  ) return;
+
+  event = {
+   type:'balloon',
+   count:m.count,
+   bjId:m.bjId,
+   fromVod:false,
+   relaysBroad:false
+  };
+
+ }else{
+
+  return;
+
+ }
+
+ queue.push({
+
+  action:'credit',
+
+  event_id:crypto.randomUUID(),
+
+  user_id:m.userId,
+
+  ...event
+
+ });
+
+ if(queue.length >= 5000){
+
+  stopLive(
+   '대기 요청 한도 도달 · 새 적립 중지'
+  );
+
+ }
+
+ liveRender();
+
+ drainLive();
 }
 
 async function connect(){
@@ -396,9 +568,10 @@ async function connect(){
    d.clientId
   );
 
-if (typeof sdk.init === 'function') {
-  await sdk.init();
-}
+  if(typeof sdk.init === 'function'){
+   await sdk.init();
+  }
+
   await sdk.setAuth(d.accessToken);
 
   sdk.handleMessageReceived(receive);
@@ -410,6 +583,8 @@ if (typeof sdk.init === 'function') {
     verified = false;
 
     status('🔴 방송 채팅 연결 종료');
+
+    stopLive('방송 연결 종료 · 자동 적립 OFF');
 
     log('채팅 연결 종료');
 
@@ -443,11 +618,14 @@ if (typeof sdk.init === 'function') {
    try{sdk.disconnect()}catch{}
   }
 
+  stopLive('방송 연결 실패 · 자동 적립 OFF');
+
   status('방송 연결 실패. 방송 상태 및 인증을 확인해주세요.');
 
   log('SDK 연결 실패');
 
   $('authForm').hidden = false;
+  $('connectBtn').disabled = false;
  }
 }
 
@@ -463,72 +641,15 @@ $('disconnectBtn').onclick = () => {
 
  $('disconnectBtn').hidden = true;
  $('authForm').hidden = false;
+ $('connectBtn').disabled = false;
+
+ stopLive(
+  '방송 연결 종료 · 자동 적립 OFF'
+ );
 
  log('관리자가 연결을 종료했습니다.');
 
 };
-const liveBox = document.createElement('section');
-
-liveBox.innerHTML = `
-<h3>🌰 실제 자동 적립 관리</h3>
-
-<p id="liveState">자동 적립 OFF</p>
-
-<input id="livePw"
- type="password"
- autocomplete="off"
- placeholder="도토리 관리자 비밀번호">
-
-<input id="liveUser"
- placeholder="테스트할 시청자 SOOP 아이디">
-
-<label>
-<input id="liveAll" type="checkbox" style="width:auto">
-전체 등록 회원 대상
-</label><br>
-
-<label>
-<input id="liveChat" type="checkbox" checked style="width:auto">
-채팅 적립
-</label><br>
-
-<label>
-<input id="liveBalloon" type="checkbox" style="width:auto">
-별풍선 적립
-</label>
-
-<button id="liveStart">
-실제 적립 시작
-</button>
-
-<button id="liveStop" disabled>
-새 적립 중지
-</button>
-
-<button id="liveRetry" disabled>
-실패한 요청 재시도
-</button>
-
-<p id="liveResult">
-지급 확인: 0개 / 대기: 0건
-</p>
-`;
-
-$('logs').before(liveBox);
-
-let active = false;
-let busy = false;
-let sending = false;
-let authToken = '';
-let releaseLock = null;
-
-let targetUser = '';
-let allUsers = false;
-let useChat = false;
-let useBalloon = false;
-let paid = 0;
-
-const queue = [];
 
 function liveRender(){
 
@@ -700,13 +821,17 @@ async function drainLive(){
     paid += Number(d.reward || 0);
 
     log(
-     'DB 적립 확인: +' +
+     'DB 적립 확인: ' +
+     queue[0].user_id + ' / +' +
      d.reward + ' 도토리'
     );
 
    }else{
 
-    log('적립 결과: '+d.status);
+    log(
+     queue[0].user_id +
+     ' 적립 결과: '+d.status
+    );
 
    }
 
@@ -815,7 +940,7 @@ $('liveStart').onclick = async()=>{
 
   $('liveState').textContent =
    '🟢 실제 적립 ON · '+
-   (allUsers?'전체 회원':'지정 회원 테스트');
+   (allUsers?'전체 회원':targetUser+' 지정 회원');
 
  }catch(e){
 
@@ -876,104 +1001,6 @@ $('liveRetry').onclick = async()=>{
 
 };
 
-const testReceive = receive;
-
-receive = function(action,m){
-
- testReceive(action,m);
-
- if(!active || !verified ||
-    !m || typeof m !== 'object') return;
-
- if(typeof m.userId !== 'string' ||
-    !/^[A-Za-z0-9_-]{1,64}$/.test(m.userId)) return;
-
- if(!allUsers && m.userId !== targetUser) return;
-
- let event;
-
- if(action === 'MESSAGE' && useChat){
-
-  const s = m.userStatus;
-
-  if(
-   m.userId === OWNER ||
-   !s ||
-   s.isManager !== false ||
-   s.isBJ !== false ||
-   s.isGuest !== false
-  ) return;
-
-  event = {
-   type:'chat',
-   count:1,
-   userStatus:{
-    isManager:false,
-    isBJ:false,
-    isGuest:false
-   }
-  };
-
- }else if(
-  action === 'BALLOON_GIFTED' &&
-  useBalloon
- ){
-
-  if(
-   m.bjId !== OWNER ||
-   m.fromVod !== false ||
-   m.relaysBroad !== false ||
-   !Number.isSafeInteger(m.count) ||
-   m.count < 1 ||
-   m.count > 1000000
-  ) return;
-
-  event = {
-   type:'balloon',
-   count:m.count,
-   bjId:m.bjId,
-   fromVod:false,
-   relaysBroad:false
-  };
-
- }else{
-
-  return;
-
- }
-
- queue.push({
-
-  action:'credit',
-
-  event_id:crypto.randomUUID(),
-
-  user_id:m.userId,
-
-  ...event
-
- });
-
- if(queue.length >= 5000){
-
-  stopLive(
-   '대기 요청 한도 도달 · 새 적립 중지'
-  );
-
- }
-
- liveRender();
-
- drainLive();
-
-};
-
-$('disconnectBtn').addEventListener(
- 'click',()=>stopLive(
-  '방송 연결 종료 · 자동 적립 OFF'
- )
-);
-
 setInterval(()=>{
 
  if(active && !verified){
@@ -999,6 +1026,7 @@ window.addEventListener('beforeunload',e=>{
 });
 
 liveRender();
+
 const params = new URLSearchParams(location.search);
 
 if(params.get('connected') === '1'){
@@ -1009,6 +1037,7 @@ if(params.get('connected') === '1'){
 
  connect();
 }
+
 </script>
 
 </body>
