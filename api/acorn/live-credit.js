@@ -414,3 +414,168 @@ module.exports = async (req,res) => {
     }
   };
 })();
+;(() => {
+ const old = module.exports;
+
+ module.exports = async (req,res) => {
+
+  let b;
+
+  try {
+   b = typeof req.body === 'string'
+    ? JSON.parse(req.body) : req.body;
+  } catch {}
+
+  if(req.method !== 'POST' ||
+     !['credit','credit_batch'].includes(b?.action))
+   return old(req,res);
+
+  const fail = (n,error) =>
+   res.status(n).json({success:false,error});
+
+  res.setHeader('Cache-Control','no-store');
+
+  if(req.headers.origin !== SITE)
+   return fail(403,'접근 거부');
+
+  if(!/^application\/json(?:\s*;|$)/i.test(
+   req.headers['content-type'] || ''
+  )) return fail(415,'JSON 요청 필요');
+
+  const secret = process.env.SOOP_CLIENT_SECRET;
+
+  const token = String(
+   req.headers.authorization || ''
+  ).replace(/^Bearer /,'');
+
+  if(!secret || !verify(token,secret))
+   return fail(401,'관리자 재인증 필요');
+
+  const single = b.action === 'credit';
+  const list = single ? [b] : b.events;
+
+  if(!Array.isArray(list) ||
+     list.length < 1 || list.length > 50)
+   return fail(400,'요청 오류');
+
+  const events = [];
+  const results = [];
+  const ids = new Set();
+
+  for(const e of list){
+
+   if(!e ||
+      typeof e.event_id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(e.event_id) ||
+      ids.has(e.event_id) ||
+      typeof e.user_id !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,64}$/.test(e.user_id) ||
+      !['chat','balloon'].includes(e.type) ||
+      !Number.isSafeInteger(e.count) ||
+      e.count < 1 || e.count > 1000000)
+    return fail(400,'이벤트 정보 오류');
+
+   ids.add(e.event_id);
+
+   const s = e.userStatus;
+
+   if(e.type === 'chat' && e.count !== 1)
+    return fail(400,'채팅 횟수 오류');
+
+   const excluded = e.type === 'chat'
+    ? (!s || s.isGuest === true ||
+       (e.user_id !== 'spar5800' &&
+        s.isManager !== false))
+    : (e.bjId !== OWNER ||
+       e.fromVod !== false ||
+       e.relaysBroad !== false);
+
+   if(excluded){
+
+    results.push({
+     event_id:e.event_id,
+     status:'excluded',
+     reward:0
+    });
+
+   }else{
+
+    events.push({
+     event_id:e.event_id,
+     user_id:e.user_id,
+     type:e.type,
+     count:e.count
+    });
+
+   }
+  }
+
+  const url = process.env.SUPABASE_URL;
+
+  const key =
+   process.env.SUPABASE_SERVICE_ROLE_KEY ||
+   process.env.SUPABASE_SECRET_KEY;
+
+  if(!url || !key)
+   return fail(503,'DB 설정 필요');
+
+  try {
+
+   if(events.length){
+
+    const e = events[0];
+
+    const rpc = single
+     ? 'acorn_live_credit'
+     : 'acorn_live_credit_batch';
+
+    const payload = single ? {
+     p_event_id:e.event_id,
+     p_user:e.user_id,
+     p_type:e.type,
+     p_count:e.count
+    } : {p_events:events};
+
+    const r = await fetch(
+     url.replace(/\/$/,'')+
+     '/rest/v1/rpc/'+rpc,{
+      method:'POST',
+      headers:{
+       apikey:key,
+       Authorization:'Bearer '+key,
+       'Content-Type':'application/json'
+      },
+      body:JSON.stringify(payload),
+      signal:AbortSignal.timeout(15000)
+     }
+    );
+
+    if(!r.ok) throw Error('DB 오류');
+
+    const d = await r.json();
+
+    const rows = single
+     ? [{...d,event_id:e.event_id}]
+     : d.results;
+
+    if(!Array.isArray(rows) ||
+       rows.length !== events.length ||
+       !events.every(x=>rows.some(y=>
+        y.event_id === x.event_id &&
+        ['credited','duplicate',
+         'not_registered','excluded']
+         .includes(y.status)
+       ))) throw Error('결과 오류');
+
+    results.push(...rows);
+   }
+
+   return res.json(single
+    ? {success:true,...results[0]}
+    : {success:true,results});
+
+  } catch {
+   return fail(502,'자동 적립 DB 처리 실패');
+  }
+ };
+})();
