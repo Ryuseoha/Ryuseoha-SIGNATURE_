@@ -317,31 +317,7 @@
       }
     `;
 
-    bind();
-  }
-
-  function setMessage(text, type='status') {
-    message = text || '';
-    msgType = type;
-    render();
-  }
-
-  async function refresh() {
-    try {
-      const d = await api('GET');
-      posts = d.posts || [];
-      message = '';
-      render();
-    } catch (e) {
-      posts = [];
-      setMessage(e.message || '게시판을 불러오지 못했어요.', 'error');
-    }
-  }
-
-  function bind() {
-    const form = document.getElementById('board-form');
-    const refreshBtn = document.getElementById('board-refresh');
-
+    
     if (refreshBtn) {
       refreshBtn.onclick = refresh;
     }
@@ -470,3 +446,24 @@
  return window.fetch(path,options);
   }
 })();
+function fetch(path,options){
+ const mode = path.includes('board-upload')
+  ? 'board-upload' : 'board';
+
+ const body = options?.body
+  ? JSON.parse(options.body)
+  : {action:'list'};
+
+ return window.fetch('/api/acorn/games',{
+  method:'POST',
+  credentials:'same-origin',
+  cache:'no-store',
+  headers:{
+   'Content-Type':'application/json'
+  },
+  body:JSON.stringify({
+   ...body,
+   board_mode:mode
+  })
+ });
+}
