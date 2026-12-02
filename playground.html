@@ -966,5 +966,43 @@ if(location.search.includes('giftdebug=1')){
 }
 </script>
 <script src="/gift-ui.js?v=3" onload="if(location.search.includes('giftdebug=1'))alert(document.getElementById('gift-wrap')?'선물 화면 연결 성공':'선물 화면 실행 실패')" onerror="if(location.search.includes('giftdebug=1'))alert('선물 파일 로딩 실패')"></script>
+
+<script>
+(() => {
+ if(document.getElementById('viewer-board')) return;
+
+ const panel = document.createElement('details');
+
+ panel.id = 'viewer-board';
+
+ panel.innerHTML = `
+ <summary>
+ <strong>📝 시청자 게시판</strong>
+ </summary>
+ <div class="poster-wrap">
+ <p>류플단의 자유로운 소통 공간 ❤️</p>
+ <p>글 · 사진 · SOOP 영상 공유</p>
+ </div>
+ `;
+
+ const menus = [...document.querySelectorAll('details')];
+
+ const target = menus.find(x =>
+  x.querySelector('summary')
+   ?.textContent.includes('도토리 선물하기')
+ );
+
+ if(target){
+  target.before(panel);
+ }else if(menus.length){
+  menus[menus.length-1].after(panel);
+ }else{
+  document.body.append(panel);
+ }
+})();
+</script>
+
+<script src="/board-ui.js?v=2"></script>
+
 </body>
 </html>
