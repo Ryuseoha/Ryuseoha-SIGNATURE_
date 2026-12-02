@@ -460,4 +460,13 @@
 
   render();
   refresh();
+  function fetch(path,options){
+ if(path==='/api/acorn/board')
+  path='/api/acorn/games?mode=board';
+
+ if(path==='/api/acorn/board-upload')
+  path='/api/acorn/games?mode=board-upload';
+
+ return window.fetch(path,options);
+  }
 })();
