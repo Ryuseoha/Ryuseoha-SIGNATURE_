@@ -266,3 +266,151 @@ module.exports = async (req,res) => {
   }
 
 };
+;(() => {
+  const old = module.exports;
+
+  module.exports = async (req,res) => {
+    let b;
+
+    try {
+      b = typeof req.body === 'string'
+        ? JSON.parse(req.body)
+        : req.body;
+    } catch {}
+
+    if(req.method !== 'POST' ||
+       b?.action !== 'credit_batch'){
+      return old(req,res);
+    }
+
+    res.setHeader('Cache-Control','no-store');
+
+    const fail = (status,error) =>
+      res.status(status).json({success:false,error});
+
+    if(req.headers.origin !== SITE)
+      return fail(403,'접근 거부');
+
+    if(!/^application\/json(?:\s*;|$)/i.test(
+      req.headers['content-type'] || ''
+    )) return fail(415,'JSON 요청 필요');
+
+    const secret = process.env.SOOP_CLIENT_SECRET;
+    const token = String(
+      req.headers.authorization || ''
+    ).replace(/^Bearer /,'');
+
+    if(!secret || !verify(token,secret))
+      return fail(401,'관리자 재인증 필요');
+
+    if(!Array.isArray(b.events) ||
+       b.events.length < 1 ||
+       b.events.length > 50)
+      return fail(400,'요청 확인 필요');
+
+    const events = [];
+    const results = [];
+    const ids = new Set();
+
+    for(const e of b.events){
+
+      if(!e ||
+         typeof e.event_id !== 'string' ||
+         !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(e.event_id) ||
+         ids.has(e.event_id) ||
+         typeof e.user_id !== 'string' ||
+         !/^[A-Za-z0-9_-]{1,64}$/.test(e.user_id) ||
+         !['chat','balloon'].includes(e.type) ||
+         !Number.isSafeInteger(e.count) ||
+         e.count < 1 ||
+         e.count > 1000000)
+        return fail(400,'이벤트 오류');
+
+      ids.add(e.event_id);
+
+      let excluded = false;
+
+      if(e.type === 'chat'){
+
+        if(e.count !== 1)
+          return fail(400,'채팅 횟수 오류');
+
+        const s = e.userStatus;
+
+        excluded =
+          e.user_id === OWNER ||
+          !s ||
+          (s.isManager !== false &&
+           !(e.user_id === 'spar5800' &&
+             s.isManager === true)) ||
+          s.isBJ !== false ||
+          s.isGuest !== false;
+
+      }else{
+
+        excluded =
+          e.bjId !== OWNER ||
+          e.fromVod !== false ||
+          e.relaysBroad !== false;
+      }
+
+      if(excluded){
+        results.push({
+          event_id:e.event_id,
+          status:'excluded',
+          reward:0
+        });
+      }else{
+        events.push({
+          event_id:e.event_id,
+          user_id:e.user_id,
+          type:e.type,
+          count:e.count
+        });
+      }
+    }
+
+    const url = process.env.SUPABASE_URL;
+    const key =
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SECRET_KEY;
+
+    if(!url || !key)
+      return fail(503,'DB 설정 필요');
+
+    try{
+
+      if(events.length){
+
+        const r = await fetch(
+          url.replace(/\/$/,'')+
+          '/rest/v1/rpc/acorn_live_credit_batch',
+          {
+            method:'POST',
+            headers:{
+              apikey:key,
+              Authorization:'Bearer '+key,
+              'Content-Type':'application/json'
+            },
+            body:JSON.stringify({p_events:events}),
+            signal:AbortSignal.timeout(15000)
+          }
+        );
+
+        if(!r.ok) throw Error('DB 오류');
+
+        const d = await r.json();
+
+        if(!Array.isArray(d.results))
+          throw Error('결과 오류');
+
+        results.push(...d.results);
+      }
+
+      return res.json({success:true,results});
+
+    }catch{
+      return fail(502,'묶음 적립 실패');
+    }
+  };
+})();
