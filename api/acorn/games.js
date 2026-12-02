@@ -316,7 +316,31 @@ module.exports = async (req,res) => {
    const d=await r.json();
 
    if(r.ok)return res.json(d);
+;(() => {
+ const old = module.exports;
 
+ module.exports = async (req,res) => {
+  const mode = req.query?.mode;
+
+  if(mode==='board' || mode==='board-upload'){
+
+   if(req.method==='POST' &&
+      req.headers.origin!==
+      'https://ryuseoha-signature.vercel.app'){
+    return res.status(403).json({
+     error:'접근 거부'
+    });
+   }
+
+   if(mode==='board')
+    return require('./_board.js')(req,res);
+
+   return require('./_board-upload.js')(req,res);
+  }
+
+  return old(req,res);
+ };
+})();
    if(Object.hasOwn(errors,d.message))
     return fail(409,errors[d.message],d.message);
 
