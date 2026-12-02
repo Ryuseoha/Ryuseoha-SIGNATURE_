@@ -955,7 +955,16 @@
 
 })();
 </script>
+
 <script src="/community-ui.js?v=1"></script>
-<script src="/gift-ui.js?v=1"></script>
+<script>
+if(location.search.includes('giftdebug=1')){
+ window.addEventListener('error',e=>{
+  if(String(e.filename).includes('gift-ui.js'))
+   alert('선물 코드 오류: '+e.message);
+ });
+}
+</script>
+<script src="/gift-ui.js?v=3" onload="if(location.search.includes('giftdebug=1'))alert(document.getElementById('gift-wrap')?'선물 화면 연결 성공':'선물 화면 실행 실패')" onerror="if(location.search.includes('giftdebug=1'))alert('선물 파일 로딩 실패')"></script>
 </body>
 </html>
