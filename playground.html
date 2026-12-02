@@ -270,4 +270,688 @@
   window.addEventListener('storage',e=>{if(member&&e.key===key(member.user_id)&&!busy&&panel.open)refresh();});
   (async()=>{try{const raw=sessionStorage.getItem('ryupldan-draw-flash-v2');if(raw){sessionStorage.removeItem('ryupldan-draw-flash-v2');const f=JSON.parse(raw);if((await getMember()).user_id===f.user_id){panel.open=true;await refresh();message(f.message);panel.scrollIntoView({block:'nearest'});return;}}}catch{}if(panel.open)refresh();})();
 })();
+  ;(() => {
+
+ const findPanel=name=>
+  [...document.querySelectorAll('details')]
+  .find(x=>x.querySelector('summary strong')
+   ?.textContent.trim()===name);
+
+ const odd=findPanel('🎲 홀짝 게임');
+ const pred=findPanel('🔮 승부예측 게시판');
+
+ if(!odd||!pred)return;
+
+ odd.id='community-odd';
+ pred.id='community-pred';
+
+ const $=id=>document.getElementById(id);
+ const fmt=n=>Number(n).toLocaleString('ko-KR');
+
+ const style=document.createElement('style');
+
+ style.textContent=`
+ .community-wrap button,
+ .community-wrap input,
+ .community-wrap select{
+  box-sizing:border-box;
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border:1px solid #c9a577;
+  border-radius:12px;
+  font:inherit
+ }
+ .community-wrap button{
+  background:#e8cb92;
+  color:#302431;
+  font-weight:bold
+ }
+ .community-wrap button:disabled{opacity:.45}
+ .community-wrap input,
+ .community-wrap select{
+  background:#21191e;
+  color:#fff4e9
+ }
+ .game-card{
+  border:1px solid #c9a577;
+  background:#38292e;
+  border-radius:15px;
+  padding:15px;
+  margin:12px 0;
+  overflow-wrap:anywhere
+ }
+ .game-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px
+ }
+ .game-note{
+  color:#f5d29a;
+  white-space:pre-line
+ }
+ .community-wrap [hidden]{
+  display:none!important
+ }
+ `;
+
+ document.head.append(style);
+
+ const ow=odd.querySelector('.poster-wrap');
+ const pw=pred.querySelector('.poster-wrap');
+
+ if(!ow||!pw)return;
+
+ ow.classList.add('community-wrap');
+ pw.classList.add('community-wrap');
+
+ ow.innerHTML=`
+ <h2>🎲 류플단 홀짝 게임</h2>
+ <p id="odd-note" class="game-note"></p>
+ <div id="odd-content"></div>
+ <button id="odd-refresh">새로고침</button>
+ `;
+
+ pw.innerHTML=`
+ <h2>🔮 류플단 승부예측</h2>
+ <p id="pred-note" class="game-note"></p>
+ <button id="pred-refresh">새로고침</button>
+ <details id="pred-new">
+ <summary>＋ 승부예측 게시물 작성</summary>
+ <form id="pred-form">
+ <input id="pred-title" maxlength="100"
+  required placeholder="예측 제목">
+ <input id="pred-a" maxlength="40"
+  required placeholder="A 선택지">
+ <input id="pred-b" maxlength="40"
+  required placeholder="B 선택지">
+ <button id="pred-create" type="submit">
+ 게시물 등록
+ </button>
+ </form>
+ </details>
+ <div id="pred-list"></div>
+ `;
+
+ let state=null;
+ let member=null;
+ let busy=false;
+ let createPending=null;
+
+ function el(tag,text,cls){
+  const n=document.createElement(tag);
+  if(text!=null)n.textContent=text;
+  if(cls)n.className=cls;
+  return n;
+ }
+
+ function btn(text,fn,disabled=false){
+  const n=el('button',text);
+  n.type='button';
+  n.disabled=disabled;
+  n.onclick=fn;
+  return n;
+ }
+
+ async function json(path,body){
+
+  const r=await fetch(path,{
+   cache:'no-store',
+   credentials:'same-origin',
+   ...(body?{
+    method:'POST',
+    headers:{
+     'Content-Type':'application/json'
+    },
+    body:JSON.stringify(body)
+   }:{})
+  });
+
+  const d=await r.json();
+
+  if(!r.ok||d.success===false){
+   const e=Error(d.error||'요청 실패');
+   e.status=r.status;
+   e.code=d.code;
+   throw e;
+  }
+
+  return d;
+ }
+
+ async function who(){
+
+  const m=await json('/api/soop/me');
+
+  if(!m.loggedIn||!m.user_id)
+   throw Error('로그인이 필요합니다.');
+
+  return m;
+ }
+
+ async function load(){
+
+  const m=await who();
+  const s=await json('/api/acorn/games');
+
+  if((await who()).user_id!==m.user_id)
+   throw Error('로그인 계정이 변경되었습니다.');
+
+  member=m;
+  state=s;
+ }
+
+ function notes(text){
+  $('odd-note').textContent=text;
+  $('pred-note').textContent=text;
+ }
+
+ function oddKey(user){
+  return 'ryupldan-odd-pending-v2:'+user;
+ }
+
+ function pendingOdd(){
+
+  if(!member)return null;
+
+  const raw=localStorage.getItem(
+   oddKey(member.user_id)
+  );
+
+  return raw?JSON.parse(raw):null;
+ }
+
+ function render(){
+
+  $('odd-refresh').disabled=busy;
+  $('pred-refresh').disabled=busy;
+
+  $('pred-create').disabled=
+   busy||!state?.prediction_enabled;
+
+  $('pred-new').hidden=
+   !state?.prediction_enabled;
+
+  const oc=$('odd-content');
+  const pl=$('pred-list');
+
+  oc.replaceChildren();
+  pl.replaceChildren();
+
+  if(!state)return;
+
+  notes('보유 도토리 🌰 '+fmt(state.balance)+'개');
+
+  oc.append(
+   el('p','하루 5회 무료 참여'),
+   el('h2','정답 시 🌰 '+fmt(state.odd_reward)+'개 지급'),
+   el('p','남은 무료 참여: '+state.odd_free_remaining+'/5회'),
+   el('p','무료 소진 후 1회 50개 차감'),
+   el('small','홀·짝 각 50% / 유료 참여 오답 시 반환 없음')
+  );
+
+  if(state.odd){
+
+   const g=state.odd;
+
+   oc.append(el('div',
+    '최근 결과: '+(g.result==='odd'?'홀':'짝')+
+    ' / '+(g.choice===g.result?'정답':'오답')+
+    ' / 지급 '+fmt(g.reward)+'개',
+    'game-card'
+   ));
+  }
+
+  let pending=null;
+  let storageOK=true;
+
+  try{
+   pending=pendingOdd();
+  }catch{
+   storageOK=false;
+  }
+
+  if(!storageOK){
+
+   oc.append(el('p','브라우저 저장소 확인 필요'));
+
+  }else if(pending){
+
+   oc.append(btn(
+    '이전 홀짝 요청 확인',
+    ()=>playOdd(null),busy
+   ));
+
+  }else if(!state.odd_enabled){
+
+   oc.append(el('p','현재 게임 운영 준비 중입니다.'));
+
+  }else{
+
+   const fee=Number(state.odd_next_cost);
+
+   const grid=el('div',null,'game-grid');
+
+   const cost=fee===0?'무료 참여':'50개 차감';
+
+   grid.append(
+    btn('🎲 홀 · '+cost,
+     ()=>playOdd('odd'),
+     busy||Number(state.balance)<fee),
+    btn('🎲 짝 · '+cost,
+     ()=>playOdd('even'),
+     busy||Number(state.balance)<fee)
+   );
+
+   oc.append(grid);
+  }
+
+  if(!state.prediction_enabled)
+   pl.append(el('p','승부예측 신규 참여 준비 중'));
+
+  if(!state.posts.length)
+   pl.append(el('p','아직 승부예측 게시물이 없어요.'));
+
+  for(const p of state.posts){
+
+   const card=el('div',null,'game-card');
+
+   const labels={
+    open:'참여 중',
+    closed:'마감',
+    settled:'정산 완료',
+    cancelled:'취소 및 환불'
+   };
+
+   card.append(
+    el('h3',p.title),
+    el('small',p.author+' · '+labels[p.status]),
+    el('p','A. '+p.a+' · 🌰 '+fmt(p.total_a)+'개'),
+    el('p','B. '+p.b+' · 🌰 '+fmt(p.total_b)+'개')
+   );
+
+   const sum=Number(p.total_a)+Number(p.total_b);
+
+   card.append(el('p','총 참여 도토리: '+fmt(sum)+'개'));
+
+   if(p.winner)
+    card.append(el('p',
+     '결과: '+(p.winner==='A'?p.a:p.b)
+    ));
+
+   if(p.mine){
+
+    card.append(el('p',
+     '내 선택: '+p.mine.choice+
+     ' / 참여 '+fmt(p.mine.amount)+'개'+
+     (['settled','cancelled'].includes(p.status)
+      ?' / 지급 '+fmt(p.mine.payout)+'개':'')
+    ));
+   }
+
+   if(p.status==='open'&&
+      state.prediction_enabled&&
+      p.can_vote&&!p.mine){
+
+    const amount=el('input');
+    amount.type='number';
+    amount.min='100';
+    amount.max='100000';
+    amount.step='1';
+    amount.placeholder='참여 도토리 100~100,000';
+
+    const privacy=el('select');
+
+    for(const [value,label] of [
+     ['true','익명 참여'],
+     ['false','닉네임 공개']
+    ]){
+     const option=el('option',label);
+     option.value=value;
+     privacy.append(option);
+    }
+
+    const grid=el('div',null,'game-grid');
+
+    for(const choice of ['A','B']){
+
+     grid.append(btn(
+      choice+' 선택',
+      ()=>{
+
+       const n=Number(amount.value);
+
+       if(!Number.isSafeInteger(n)||
+          n<100||n>100000||
+          n>Number(state.balance)){
+        alert('참여 금액과 잔액을 확인해주세요.');
+        return;
+       }
+
+       if(!confirm(
+        fmt(n)+'개 차감 / 미적중 시 반환 없음. '+
+        '적중자는 전체 참여 도토리를 비례 배분받습니다. 참여할까요?'
+       ))return;
+
+       act({
+        action:'vote',
+        id:p.id,
+        choice,
+        amount:n,
+        anonymous:privacy.value==='true'
+       });
+
+      },busy
+     ));
+    }
+
+    card.append(amount,privacy,grid);
+   }
+
+   if(p.can_manage){
+
+    if(p.status==='open')
+     card.append(btn('참여 마감',()=>{
+      if(confirm('참여를 마감할까요?'))
+       act({action:'close',id:p.id});
+     },busy));
+
+    if(p.status==='closed'){
+
+     for(const choice of ['A','B'])
+      card.append(btn(
+       choice+' 승리 확정 및 정산',
+       ()=>{
+        if(confirm('최종 정산할까요? 되돌릴 수 없습니다.'))
+         act({action:'settle',id:p.id,choice});
+       },busy
+      ));
+    }
+
+    if(['open','closed'].includes(p.status))
+     card.append(btn('취소 및 전체 환불',()=>{
+      if(confirm('참여 도토리를 전부 반환할까요?'))
+       act({action:'cancel',id:p.id});
+     },busy));
+   }
+
+   if(p.participants?.length){
+
+    const detail=el('details');
+
+    detail.append(el('summary','참여 내역'));
+
+    for(const x of p.participants)
+     detail.append(el('p',
+      x.name+' · '+x.choice+' · '+fmt(x.amount)+'개'
+     ));
+
+    card.append(detail);
+   }
+
+   pl.append(card);
+  }
+ }
+
+ async function refresh(){
+
+  if(busy)return;
+
+  busy=true;
+  render();
+  notes('불러오는 중…');
+
+  let msg='';
+
+  try{
+   await load();
+  }catch(e){
+   state=null;
+   member=null;
+   msg=e.message;
+  }finally{
+   busy=false;
+   render();
+   if(msg)notes(msg);
+  }
+ }
+
+ function wallet(){
+
+  if(!state)return;
+
+  const w=document.querySelector('.wallet p');
+
+  if(w)w.textContent='🌰 '+fmt(state.balance)+'개';
+
+  const shop=$('shop-balance');
+
+  if(shop)
+   shop.textContent='나의 도토리 · 🌰 '+fmt(state.balance)+'개';
+ }
+
+ async function act(body){
+
+  if(busy||!member)return;
+
+  const user=member.user_id;
+
+  busy=true;
+  render();
+
+  let msg='';
+
+  try{
+
+   if((await who()).user_id!==user)
+    throw Error('로그인 계정이 변경되었습니다.');
+
+   const r=await json('/api/acorn/games',body);
+
+   if(r.success!==true)
+    throw Error('처리 결과 확인 필요');
+
+   if(body.action==='create'){
+    createPending=null;
+    $('pred-form').reset();
+   }
+
+   msg=r.already?'이미 처리된 요청입니다.':'처리 완료';
+
+  }catch(e){
+
+   msg=e.message;
+
+  }finally{
+
+   try{
+    await load();
+   }catch{
+    state=null;
+    member=null;
+   }
+
+   busy=false;
+   render();
+   wallet();
+   notes(msg);
+  }
+ }
+
+ async function playOdd(choice){
+
+  if(busy||!member||!state)return;
+
+  if(!navigator.locks||!crypto.randomUUID){
+   notes('최신 브라우저에서 참여해주세요.');
+   return;
+  }
+
+  const user=member.user_id;
+  const key=oddKey(user);
+
+  busy=true;
+  render();
+
+  let msg='';
+
+  try{
+
+   await navigator.locks.request(
+    'ryupldan-odd-v2:'+user,
+    {ifAvailable:true},
+    async lock=>{
+
+     if(!lock)
+      throw Error('다른 탭에서 참여 중입니다.');
+
+     if((await who()).user_id!==user)
+      throw Error('계정이 변경되었습니다.');
+
+     let pending=pendingOdd();
+
+     if(!pending){
+
+      if(!choice)return;
+
+      await load();
+
+      if(member.user_id!==user)
+       throw Error('계정이 변경되었습니다.');
+
+      if(!state.odd_enabled)
+       throw Error('현재 운영 준비 중입니다.');
+
+      const fee=Number(state.odd_next_cost);
+
+      if(![0,50].includes(fee)||
+         Number(state.balance)<fee)
+       throw Error('잔액 및 참여 조건 확인 필요');
+
+      if(fee>0&&!confirm(
+       '50도토리 차감 / 정답 보상 '+
+       fmt(state.odd_reward)+
+       '개 / 확률 50% / 오답 시 반환 없음. 참여할까요?'
+      ))return;
+
+      pending={
+       action:'odd',
+       user_id:user,
+       choice,
+       request_id:crypto.randomUUID(),
+       day:state.odd_day,
+       cost:fee
+      };
+
+      localStorage.setItem(
+       key,JSON.stringify(pending)
+      );
+     }
+
+     let r;
+
+     try{
+
+      r=await json('/api/acorn/games',pending);
+
+     }catch(e){
+
+      if(e.status===409&&[
+       'QUOTE_CHANGED','INSUFFICIENT',
+       'DISABLED','MEMBER_REQUIRED','INVALID_INPUT'
+      ].includes(e.code)){
+       localStorage.removeItem(key);
+      }
+
+      throw e;
+     }
+
+     if(r.success!==true||
+        r.odd?.request_id!==pending.request_id)
+      throw Error('이전 요청 결과를 다시 확인해주세요.');
+
+     const g=r.odd;
+
+     localStorage.removeItem(key);
+
+     msg=(g.choice===g.result?'🎉 정답!':'아쉬워요! 오답')+
+      ' / 결과: '+(g.result==='odd'?'홀':'짝')+
+      ' / 차감 '+fmt(g.cost)+'개'+
+      ' / 지급 '+fmt(g.reward)+'개';
+
+    }
+   );
+
+  }catch(e){
+
+   msg=e.message;
+
+  }finally{
+
+   try{
+    await load();
+   }catch{
+    state=null;
+    member=null;
+   }
+
+   busy=false;
+   render();
+   wallet();
+
+   if(msg)notes(msg);
+  }
+ }
+
+ $('pred-form').onsubmit=e=>{
+
+  e.preventDefault();
+
+  if(busy||!member||!state?.prediction_enabled)
+   return;
+
+  const title=$('pred-title').value.trim();
+  const a=$('pred-a').value.trim();
+  const b=$('pred-b').value.trim();
+
+  if(!title||!a||!b||a===b){
+   alert('제목과 서로 다른 선택지를 입력해주세요.');
+   return;
+  }
+
+  const signature=JSON.stringify([
+   member.user_id,title,a,b
+  ]);
+
+  if(!createPending||
+     createPending.signature!==signature){
+
+   createPending={
+    signature,
+    id:crypto.randomUUID()
+   };
+  }
+
+  act({
+   action:'create',
+   title,a,b,
+   request_id:createPending.id
+  });
+
+ };
+
+ $('odd-refresh').onclick=refresh;
+ $('pred-refresh').onclick=refresh;
+
+ odd.addEventListener('toggle',()=>{
+  if(odd.open)refresh();
+ });
+
+ pred.addEventListener('toggle',()=>{
+  if(pred.open)refresh();
+ });
+
+ if(odd.open||pred.open)refresh();
+
+})();
 </script></body></html>
