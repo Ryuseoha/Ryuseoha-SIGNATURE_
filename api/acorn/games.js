@@ -188,3 +188,143 @@ module.exports = async (req,res) => {
  }
 
 };
+
+;(() => {
+ const old = module.exports;
+ const crypto = require('crypto');
+ const actions = ['gift_state','gift_lookup','gift_send'];
+
+ module.exports = async (req,res) => {
+
+  let b;
+  try{
+   b = typeof req.body==='string'
+    ? JSON.parse(req.body) : req.body;
+  }catch{}
+
+  if(req.method!=='POST' ||
+     !actions.includes(b?.action))
+   return old(req,res);
+
+  res.setHeader('Cache-Control','no-store');
+
+  const fail=(n,error,code)=>
+   res.status(n).json({success:false,error,code});
+
+  if(req.headers.origin!==
+   'https://ryuseoha-signature.vercel.app')
+   return fail(403,'접근 거부');
+
+  if(!/^application\/json(?:\s*;|$)/i.test(
+   req.headers['content-type']||''
+  )) return fail(415,'JSON 요청 필요');
+
+  const secret=process.env.SOOP_CLIENT_SECRET;
+  const url=process.env.SUPABASE_URL;
+  const key=process.env.SUPABASE_SERVICE_ROLE_KEY
+   ||process.env.SUPABASE_SECRET_KEY;
+
+  if(!secret||!url||!key)
+   return fail(503,'서버 설정 필요');
+
+  const validId=v=>typeof v==='string'&&
+   /^[A-Za-z0-9_-]{1,64}$/.test(v);
+
+  let user;
+
+  try{
+   const cookie=(req.headers.cookie||'').match(
+    /(?:^|;\s*)__Host-acorn_session=([^;]+)/
+   )?.[1];
+
+   const parts=cookie?.split('.')||[];
+
+   if(parts.length!==2) throw Error();
+
+   const [payload,sig]=parts;
+
+   const expected=crypto
+    .createHmac('sha256',secret)
+    .update('acorn-session-v1:'+payload)
+    .digest('base64url');
+
+   const a=Buffer.from(sig);
+   const c=Buffer.from(expected);
+
+   if(a.length!==c.length||
+      !crypto.timingSafeEqual(a,c))
+    throw Error();
+
+   const s=JSON.parse(
+    Buffer.from(payload,'base64url')
+    .toString('utf8')
+   );
+
+   if(!validId(s.user_id)||
+      !Number.isSafeInteger(s.exp)||
+      s.exp<=Date.now()/1000)
+    throw Error();
+
+   user=s.user_id;
+
+  }catch{
+   return fail(401,'로그인이 필요합니다.');
+  }
+
+  if(b.action!=='gift_state'&&
+     (!validId(b.recipient)||b.recipient===user))
+   return fail(400,'받는 회원 ID 확인');
+
+  if(b.action==='gift_send'){
+
+   if(b.sender!==user||
+      !Number.isSafeInteger(b.amount)||
+      b.amount<1||b.amount>100000000||
+      typeof b.request_id!=='string'||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.request_id))
+    return fail(400,'선물 정보 확인 필요');
+
+  }
+
+  const errors={
+   GIFT_MEMBER:'등록된 회원이 아닙니다.',
+   GIFT_TARGET:'받는 회원을 확인해주세요.',
+   GIFT_INPUT:'선물 정보를 확인해주세요.',
+   GIFT_BALANCE:'도토리가 부족합니다.',
+   GIFT_MISMATCH:'이전 선물 요청과 정보가 다릅니다.'
+  };
+
+  try{
+
+   const r=await fetch(
+    url.replace(/\/$/,'')+
+    '/rest/v1/rpc/acorn_gift_v1',{
+     method:'POST',
+     headers:{
+      apikey:key,
+      Authorization:'Bearer '+key,
+      'Content-Type':'application/json'
+     },
+     body:JSON.stringify({
+      p_user:user,
+      p_action:b.action,
+      p_data:b
+     })
+    }
+   );
+
+   const d=await r.json();
+
+   if(r.ok)return res.json(d);
+
+   if(Object.hasOwn(errors,d.message))
+    return fail(409,errors[d.message],d.message);
+
+   return fail(502,'선물 처리 결과 확인 필요');
+
+  }catch{
+   return fail(502,'서버 연결 실패. 이전 요청을 확인해주세요.');
+  }
+
+ };
+})();
