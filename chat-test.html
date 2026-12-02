@@ -1185,6 +1185,29 @@ drainLive = async function(){
 
  return s.isManager === false;
 };
+ ;(() => {
+ const oldReceive = receive;
+
+ receive = function(action,m){
+
+  if(action === 'MESSAGE' && verified && m){
+
+   const s = m.userStatus || {};
+   const ok = eligibleChat(m);
+
+   log(
+    (ok ? '적립 대상' : '적립 제외') +
+    ' / ID: ' + (m.userId || '없음') +
+    ' / 매니저: ' + String(s.isManager) +
+    ' / BJ: ' + String(s.isBJ) +
+    ' / 게스트: ' + String(s.isGuest)
+   );
+
+  }
+
+  return oldReceive(action,m);
+ };
+})();
 </script>
 
 </body>
