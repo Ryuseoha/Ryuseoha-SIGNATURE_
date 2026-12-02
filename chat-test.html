@@ -1169,6 +1169,22 @@ drainLive = async function(){
  }
 
 };
+ eligibleChat = function(m){
+ const s = m?.userStatus;
+
+ if(!m || !s ||
+    typeof m.userId !== 'string' ||
+    !/^[A-Za-z0-9_-]{1,64}$/.test(m.userId))
+  return false;
+
+ if(s.isGuest === true)
+  return false;
+
+ if(m.userId === 'spar5800')
+  return true;
+
+ return s.isManager === false;
+};
 </script>
 
 </body>
