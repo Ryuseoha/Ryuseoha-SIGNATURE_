@@ -1026,3 +1026,47 @@ if(location.search.includes('giftdebug=1')){
  }
 })();
 </script>
+<script>
+(() => {
+ function updateGuide(){
+
+  for(const s of document.querySelectorAll('details > summary')){
+
+   const title = s.textContent.trim();
+
+   if(![
+    '당첨 확률 및 이용 안내',
+    '뽑기 이용 안내'
+   ].includes(title)) continue;
+
+   const panel = s.parentElement;
+
+   if(panel.dataset.noticeLinked) continue;
+
+   panel.dataset.noticeLinked = 'true';
+   panel.open = false;
+
+   const link = document.createElement('a');
+
+   link.href = 'https://www.sooplive.com/station/smkim82372/post/214255085';
+   link.target = '_blank';
+   link.rel = 'noopener noreferrer';
+   link.textContent = '📢 방송국 뽑기 이용 공지 확인';
+
+   link.style.cssText =
+    'display:block;text-align:center;padding:15px;margin:12px 0;border:1px solid #c6a36b;border-radius:14px;color:#e8cb92;';
+
+   panel.before(link);
+
+  }
+ }
+
+ updateGuide();
+
+ new MutationObserver(updateGuide)
+ .observe(document.body,{
+  childList:true,
+  subtree:true
+ });
+})();
+</script>
