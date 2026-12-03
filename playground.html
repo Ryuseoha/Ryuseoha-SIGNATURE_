@@ -1070,3 +1070,36 @@ if(location.search.includes('giftdebug=1')){
  });
 })();
 </script>
+<script>
+(() => {
+ const notice =
+ 'https://www.sooplive.com/station/smkim82372/post/214255085';
+
+ function update(){
+
+  for(const s of document.querySelectorAll('details > summary')){
+
+   if(![
+    '뽑기 이용 안내',
+    '당첨 확률 및 이용 안내'
+   ].includes(s.textContent.trim())) continue;
+
+   const panel = s.parentElement;
+   const link = panel.previousElementSibling;
+
+   if(!link || link.tagName !== 'A' ||
+      link.href !== notice) continue;
+
+   link.textContent =
+    '📢 방송국 당첨 확률 및 이용 공지';
+
+   panel.open = false;
+   panel.style.setProperty(
+    'display','none','important'
+   );
+  }
+ }
+
+ update();
+})();
+</script>
