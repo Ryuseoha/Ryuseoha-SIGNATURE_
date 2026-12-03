@@ -1008,38 +1008,21 @@ if(location.search.includes('giftdebug=1')){
 </html>
 <script>
 (() => {
- function updateDrawGuide(){
+ const guides = document.querySelectorAll(
+  'details > summary'
+ );
 
-  for(const s of document.querySelectorAll('details > summary')){
+ for(const s of guides){
 
-   if(s.textContent.trim() !==
-      '당첨 확률 및 이용 안내') continue;
+  if(s.textContent.trim() !==
+   '당첨 확률 및 이용 안내') continue;
 
-   const panel = s.parentElement;
+  const panel = s.parentElement;
 
-   s.textContent = '뽑기 이용 안내';
+  panel.open = false;
 
-   const info = document.createElement('p');
-   info.textContent =
-    '당첨·미당첨 모두 참여 도토리가 차감됩니다.';
+  s.textContent = '뽑기 이용 안내';
 
-   const link = document.createElement('a');
-   link.href = 'https://sooplive.com/station/smkim82372';
-   link.target = '_blank';
-   link.rel = 'noopener noreferrer';
-   link.textContent = '방송국 뽑기 공지 확인';
-   link.style.color = '#e8cb92';
-
-   panel.replaceChildren(s,info,link);
-  }
  }
-
- updateDrawGuide();
-
- new MutationObserver(updateDrawGuide)
- .observe(document.body,{
-  childList:true,
-  subtree:true
- });
 })();
 </script>
