@@ -1006,3 +1006,40 @@ if(location.search.includes('giftdebug=1')){
 
 </body>
 </html>
+<script>
+(() => {
+ function updateDrawGuide(){
+
+  for(const s of document.querySelectorAll('details > summary')){
+
+   if(s.textContent.trim() !==
+      '당첨 확률 및 이용 안내') continue;
+
+   const panel = s.parentElement;
+
+   s.textContent = '뽑기 이용 안내';
+
+   const info = document.createElement('p');
+   info.textContent =
+    '당첨·미당첨 모두 참여 도토리가 차감됩니다.';
+
+   const link = document.createElement('a');
+   link.href = 'https://sooplive.com/station/smkim82372';
+   link.target = '_blank';
+   link.rel = 'noopener noreferrer';
+   link.textContent = '방송국 뽑기 공지 확인';
+   link.style.color = '#e8cb92';
+
+   panel.replaceChildren(s,info,link);
+  }
+ }
+
+ updateDrawGuide();
+
+ new MutationObserver(updateDrawGuide)
+ .observe(document.body,{
+  childList:true,
+  subtree:true
+ });
+})();
+</script>
