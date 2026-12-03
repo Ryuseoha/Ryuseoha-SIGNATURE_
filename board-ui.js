@@ -668,3 +668,192 @@ panel.addEventListener('toggle',()=>{
 refresh();
 
 })();
+;(() => {
+
+ const panel = document.getElementById('viewer-board');
+ const form = document.getElementById('board-form');
+ const list = document.getElementById('board-list');
+
+ if(!panel || !form || !list ||
+    document.getElementById('board-mission')) return;
+
+ const box = document.createElement('div');
+ box.id = 'board-mission';
+
+ box.innerHTML = `
+ <style>
+ #board-mission{
+  background:#241821;
+  border:1px solid #c6a36b;
+  border-radius:18px;
+  padding:18px;
+  margin:15px 0;
+  text-align:center;
+  color:#f5dfb0;
+ }
+ #mission-progress{
+  height:10px;
+  background:#55434e;
+  border-radius:20px;
+  overflow:hidden;
+ }
+ #mission-fill{
+  width:0%;
+  height:100%;
+  background:linear-gradient(
+   90deg,#b78b52,#f5dfb0
+  );
+  transition:width .3s;
+ }
+ #mission-checks{
+  display:flex;
+  justify-content:space-around;
+  margin:20px 0;
+  font-size:25px;
+ }
+ #mission-message{
+  color:#b7ffbe;
+  line-height:1.6;
+ }
+ </style>
+
+ <h3>🎁 오늘의 게시판 미션</h3>
+
+ <p>하루 게시글 3개 작성하면</p>
+
+ <h2>🌰 100개 자동 지급</h2>
+
+ <p id="mission-count">작성 횟수 확인 중</p>
+
+ <div id="mission-progress">
+  <div id="mission-fill"></div>
+ </div>
+
+ <div id="mission-checks">
+  <span>○</span>
+  <span>○</span>
+  <span>○</span>
+ </div>
+
+ <p id="mission-message"></p>
+
+ <small>
+ 매일 자정 초기화<br>
+ 하루 최대 100개 지급 · 댓글 제외
+ </small>
+ `;
+
+ form.before(box);
+
+ const $ = id => document.getElementById(id);
+
+ let timer;
+ let seq = 0;
+
+ async function refreshMission(){
+
+  if(!panel.open) return;
+
+  const current = ++seq;
+
+  try{
+
+   const r = await window.fetch(
+    '/api/acorn/games',{
+     method:'POST',
+     credentials:'same-origin',
+     cache:'no-store',
+     headers:{
+      'Content-Type':'application/json'
+     },
+     body:JSON.stringify({
+      board_mode:'board',
+      action:'list'
+     })
+    }
+   );
+
+   const d = await r.json();
+
+   if(current !== seq) return;
+
+   if(!r.ok || !d.success || !d.mission)
+    throw Error('미션 정보 확인 필요');
+
+   const m = d.mission;
+   const count = Number(m.count);
+
+   if(!Number.isSafeInteger(count) || count<0)
+    throw Error('작성 횟수 확인 필요');
+
+   const completed = m.rewarded === true;
+
+   const progress = completed
+    ? 3 : Math.min(3,count);
+
+   $('mission-count').textContent =
+    '오늘의 미션: '+progress+' / 3회';
+
+   $('mission-fill').style.width =
+    (progress/3*100)+'%';
+
+   $('mission-checks')
+   .querySelectorAll('span')
+   .forEach((x,i)=>{
+
+    x.textContent = i<progress
+     ? '✅' : '○';
+
+   });
+
+   $('mission-message').textContent =
+    completed
+    ? '🎉 오늘의 미션 완료! 도토리 100개 지급 완료'
+    : count>=3
+     ? '3회 작성 완료 · 보상 지급 확인 필요'
+     : (3-progress)+'개만 더 작성하면 미션 완료!';
+
+  }catch(e){
+
+   if(current !== seq) return;
+
+   $('mission-count').textContent =
+    '작성 횟수 확인 필요';
+
+   $('mission-fill').style.width = '0%';
+
+   $('mission-checks')
+   .querySelectorAll('span')
+   .forEach(x=>x.textContent='○');
+
+   $('mission-message').textContent =
+    '게시판을 새로고침해주세요.';
+
+  }
+
+ }
+
+ function schedule(){
+
+  clearTimeout(timer);
+
+  timer = setTimeout(refreshMission,200);
+
+ }
+
+ new MutationObserver(schedule)
+ .observe(list,{childList:true});
+
+ panel.addEventListener('toggle',schedule);
+
+ document.addEventListener(
+  'visibilitychange',()=>{
+   if(!document.hidden) schedule();
+  }
+ );
+
+ setInterval(schedule,60000);
+
+ schedule();
+
+})();
