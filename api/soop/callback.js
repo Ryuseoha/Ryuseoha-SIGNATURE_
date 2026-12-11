@@ -16,15 +16,15 @@ module.exports = async function handler(req, res) {
   const dbKey = process.env.SUPABASE_SERVICE_ROLE_KEY
     || process.env.SUPABASE_SECRET_KEY;
 
-  if (!clientId || !secret || !dbUrl || !dbKey) {
+  if (!clientId || !secret) {
     return res.status(503).json({
-      error: '서버 환경변수 설정 필요'
+      error: 'SOOP 환경변수 설정 필요'
     });
   }
 
   const { code, state } = req.query || {};
-
   const cookies = req.headers.cookie || '';
+
   const savedState = cookies.match(
     /(?:^|;\s*)__Host-soop_state=([a-f0-9]{64})(?:;|$)/
   )?.[1];
@@ -43,9 +43,13 @@ module.exports = async function handler(req, res) {
   const savedReturn = cookies.match(
     /(?:^|;\s*)__Host-soop_return=([^;]+)/
   )?.[1];
+
   let returnUrl = '/playground.html';
+
   try {
-    returnUrl = safeReturnUrl(decodeURIComponent(savedReturn || ''));
+    returnUrl = safeReturnUrl(
+      decodeURIComponent(savedReturn || '')
+    );
   } catch {}
 
   const clearState = [
@@ -54,6 +58,8 @@ module.exports = async function handler(req, res) {
   ];
 
   res.setHeader('Set-Cookie', clearState);
+
+  let stage = 'TOKEN';
 
   try {
     const tokenResponse = await fetch(
@@ -75,29 +81,38 @@ module.exports = async function handler(req, res) {
 
     const token = await tokenResponse.json();
 
-    if (!tokenResponse.ok || !token.access_token) {
-  return res.status(401).json({
-    error: 'SOOP 토큰 발급 실패'
-  });
-}
+    if (
+      !tokenResponse.ok ||
+      typeof token.access_token !== 'string' ||
+      !token.access_token
+    ) {
+      console.warn('SOOP_TOKEN_FAILED', {
+        status: tokenResponse.status
+      });
 
-if (chatTest.isChatTest(state, secret)) {
-  return chatTest.finish(
-    res,
-    token.access_token,
-    secret,
-    clearState
-  );
-}
+      return res.status(401).json({
+        error: 'SOOP 토큰 발급 실패'
+      });
+    }
 
-if (chatTest.isChatTest(state, secret)) {
-  return chatTest.finish(
-    res,
-    token.access_token,
-    secret,
-    clearState
-  );
-}
+    stage = 'CHAT_TEST';
+
+    if (chatTest.isChatTest(state, secret)) {
+      return chatTest.finish(
+        res,
+        token.access_token,
+        secret,
+        clearState
+      );
+    }
+
+    stage = 'MEMBER_CHECK';
+
+    if (!dbUrl || !dbKey) {
+      return res.status(503).json({
+        error: 'Supabase 환경변수 설정 필요'
+      });
+    }
 
     const userResponse = await fetch(
       'https://openapi.sooplive.com/validate/live/status',
@@ -115,23 +130,20 @@ if (chatTest.isChatTest(state, secret)) {
 
     const user = await userResponse.json();
 
-console.warn('SOOP_LOGIN_CHECK', {
-  status: userResponse.status,
-  result: user.result === 1 || user.result === '1'
-    ? 'success' : 'other',
-  rootKeys: Object.keys(user),
-  dataType: typeof user.data,
-  dataIsArray: Array.isArray(user.data),
-  dataKeys: Object.keys(user.data || {}),
-  firstItemKeys: Array.isArray(user.data)
-    ? Object.keys(user.data[0] || {})
-    : []
-});
-    const userId = user.data?.user_id;
+    console.info('SOOP_LOGIN_CHECK', {
+      status: userResponse.status,
+      success: user?.result === 1 ||
+        user?.result === '1',
+      rootKeys: Object.keys(user || {}),
+      dataKeys: Object.keys(user?.data || {}),
+      dataIsArray: Array.isArray(user?.data)
+    });
+
+    const userId = user?.data?.user_id;
 
     if (
       !userResponse.ok ||
-      (user.result !== 1 && user.result !== '1') ||
+      (user?.result !== 1 && user?.result !== '1') ||
       typeof userId !== 'string' ||
       !userId.trim() ||
       userId.length > 128
@@ -140,6 +152,8 @@ console.warn('SOOP_LOGIN_CHECK', {
         error: 'SOOP 회원 정보 확인 실패'
       });
     }
+
+    stage = 'MEMBER_REGISTER';
 
     const dbResponse = await fetch(
       dbUrl.replace(/\/$/, '') +
@@ -162,10 +176,16 @@ console.warn('SOOP_LOGIN_CHECK', {
     );
 
     if (!dbResponse.ok) {
+      console.warn('ACORN_REGISTER_FAILED', {
+        status: dbResponse.status
+      });
+
       return res.status(500).json({
         error: '도토리 회원 등록 실패'
       });
     }
+
+    stage = 'SESSION';
 
     const payload = Buffer.from(
       JSON.stringify({
@@ -184,16 +204,27 @@ console.warn('SOOP_LOGIN_CHECK', {
       `__Host-acorn_session=${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`
     ]);
 
-    const target = new URL(returnUrl, 'https://local.invalid');
+    const target = new URL(
+      safeReturnUrl(returnUrl),
+      'https://local.invalid'
+    );
+
     target.searchParams.set('soop', 'success');
 
     return res.redirect(
-      302, target.pathname + target.search + target.hash
+      302,
+      target.pathname + target.search + target.hash
     );
 
   } catch (error) {
+    console.error('SOOP_CALLBACK_FAILED', {
+      stage,
+      type: error?.name || 'Error'
+    });
+
     return res.status(500).json({
-      error: 'SOOP 로그인 처리 실패'
+      error: 'SOOP 로그인 처리 실패',
+      stage
     });
   }
 };
