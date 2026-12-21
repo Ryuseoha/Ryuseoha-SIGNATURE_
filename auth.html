@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ko">
 <head>
@@ -5,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>로그인 | 류서하</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 
@@ -24,7 +26,8 @@ header{
  justify-content:space-between;
  align-items:center;
  padding:16px 20px;
- border-bottom:1px solid #c9a57733
+ border-bottom:1px solid #c9a57733;
+ gap:10px
 }
 header a{
  color:#e8cd96;
@@ -49,6 +52,7 @@ main{
  margin-bottom:15px
 }
 h1{margin:0 0 8px;font-size:26px}
+h2{font-size:19px;margin:0 0 8px;color:#e8cd96}
 h3{color:#e8cd96}
 .sub{
  margin:0 0 28px;
@@ -63,7 +67,8 @@ input{
  border-radius:12px;
  background:#38292e;
  color:#fff4e9;
- font-size:16px
+ font-size:16px;
+ font-family:inherit
 }
 input::placeholder{color:#b8a89c}
 .btn{
@@ -71,7 +76,8 @@ input::placeholder{color:#b8a89c}
  align-items:center;
  justify-content:center;
  width:100%;
- padding:15px;
+ min-height:48px;
+ padding:13px 12px;
  margin-top:10px;
  border:0;
  border-radius:12px;
@@ -93,11 +99,14 @@ input::placeholder{color:#b8a89c}
  color:#a8968a;
  cursor:default
 }
-button:disabled{opacity:.6}
+button:disabled{
+ opacity:.6;
+ cursor:default
+}
 .note{
  font-size:13px;
  line-height:1.8;
- color:#b8a89c
+ color:#cbb9aa
 }
 .profile{
  background:#38292ee8;
@@ -108,18 +117,62 @@ button:disabled{opacity:.6}
 }
 .profile b{font-size:22px}
 .profile p{color:#e8cd96}
-.status{color:#9ed8a7;font-size:13px}
+.status{
+ color:#9ed8a7;
+ font-size:13px
+}
 .panel{
  margin-top:20px;
  padding:18px;
  border:1px solid #c9a57766;
  border-radius:18px
 }
+.comment-panel{
+ margin:0 0 22px;
+ background:#38292e;
+ border-color:#e8cd9680
+}
+.code-box{
+ margin:16px 0 0;
+ padding:13px;
+ border-radius:12px;
+ background:#21191e;
+ border:1px solid #c9a57766
+}
+.code-box input{
+ font:700 18px/1.4 monospace;
+ text-align:center;
+ letter-spacing:.02em;
+ background:transparent;
+ color:#e8cd96;
+ border:0;
+ margin:0;
+ padding:10px 0
+}
+#countdown{
+ color:#e8cd96;
+ font-size:13px
+}
+.sep{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ color:#b8a89c;
+ font-size:13px;
+ margin:20px 0 10px
+}
+.sep:before,.sep:after{
+ content:"";
+ height:1px;
+ background:#c9a57744;
+ flex:1
+}
 #message{
  white-space:pre-wrap;
  line-height:1.7;
  font-size:14px;
- margin:15px 0
+ margin:15px 0;
+ color:#e8cd96
 }
 [hidden]{display:none!important}
 </style>
@@ -137,21 +190,109 @@ button:disabled{opacity:.6}
 
 <div class="crown">♛</div>
 <h1>류플단 간편 로그인</h1>
-<p class="sub" id="sub">회원 정보를 확인하고 있습니다.</p>
-<p id="message" role="status"></p>
+
+<p class="sub" id="sub">
+회원 정보를 확인하고 있습니다.
+</p>
+
+<p id="message" role="status" aria-live="polite"></p>
 
 <section id="guest" hidden>
 
+<div class="panel comment-panel">
+
+<h2>🌰 SOOP 댓글로 자동 가입·로그인</h2>
+
+<p class="note">
+관리자 초대 없이 본인 SOOP 아이디를 인증할 수 있어요.
+</p>
+
+<form id="commentForm">
+
+<input
+ id="commentId"
+ placeholder="본인 SOOP 아이디"
+ autocomplete="username"
+ autocapitalize="none"
+ spellcheck="false"
+ pattern="[A-Za-z0-9_-]{1,64}"
+ maxlength="64"
+ required
+ aria-label="본인 SOOP 아이디">
+
+<button class="btn primary" type="submit">
+인증번호 발급
+</button>
+
+</form>
+
+<div id="commentBox" hidden>
+
+<div class="code-box">
+
+<div class="note">개인 인증번호</div>
+
+<input
+ id="commentCode"
+ readonly
+ aria-label="인증번호">
+
+<div id="countdown" aria-live="off"></div>
+
+</div>
+
+<button
+ class="btn ghost"
+ id="copyCode"
+ type="button">
+인증번호 복사
+</button>
+
+<p class="note">
+입력한 SOOP 계정으로 아래 게시물에 접속해 인증번호만 일반 댓글로 작성해 주세요.
+(대댓글은 제외)
+</p>
+
+<a
+ class="btn ghost"
+ href="https://www.sooplive.com/station/smkim82372/post/214068663"
+ target="_blank"
+ rel="noopener noreferrer">
+SOOP에 인증 댓글 작성
+</a>
+
+<button
+ class="btn primary"
+ id="verifyComment"
+ type="button">
+댓글 작성 완료 · 로그인
+</button>
+
+<p class="note"
+ id="commentStatus"
+ role="status"
+ aria-live="polite">
+</p>
+
+</div>
+</div>
+
+<div class="sep">
+기존 회원 비밀번호 로그인
+</div>
+
 <form id="loginForm">
 
-<input id="loginId"
+<input
+ id="loginId"
  placeholder="SOOP 아이디"
  autocomplete="username"
  autocapitalize="none"
  pattern="[A-Za-z0-9_-]{1,64}"
  required>
 
-<input id="loginPw"
+<input
+ id="loginPw"
  type="password"
  placeholder="놀이터 전용 비밀번호"
  autocomplete="current-password"
@@ -177,7 +318,8 @@ button:disabled{opacity:.6}
 
 <form id="inviteForm">
 
-<input id="inviteLink"
+<input
+ id="inviteLink"
  type="password"
  placeholder="개인 초대 링크 붙여넣기"
  autocomplete="off"
@@ -188,7 +330,6 @@ button:disabled{opacity:.6}
 </button>
 
 </form>
-
 </div>
 
 <div class="panel" id="recoverPanel" hidden>
@@ -202,19 +343,22 @@ button:disabled{opacity:.6}
 
 <form id="recoverForm">
 
-<input id="recoverId"
+<input
+ id="recoverId"
  placeholder="SOOP 아이디"
  autocomplete="username"
  autocapitalize="none"
  required>
 
-<input id="recoverLink"
+<input
+ id="recoverLink"
  type="password"
  placeholder="새 개인 초대 링크"
  autocomplete="off"
  required>
 
-<input id="recoverPw"
+<input
+ id="recoverPw"
  type="password"
  placeholder="새 비밀번호 (12자 이상)"
  autocomplete="new-password"
@@ -222,7 +366,8 @@ button:disabled{opacity:.6}
  maxlength="128"
  required>
 
-<input id="recoverAgain"
+<input
+ id="recoverAgain"
  type="password"
  placeholder="새 비밀번호 다시 입력"
  autocomplete="new-password"
@@ -235,7 +380,6 @@ button:disabled{opacity:.6}
 </button>
 
 </form>
-
 </div>
 
 <button class="btn ghost" id="requestBtn" type="button">
@@ -245,20 +389,21 @@ button:disabled{opacity:.6}
 <div id="requestInfo" hidden>
 
 <p class="note">
-류서하 또는 관리자에게<br>
-SOOP 아이디와 닉네임을 알려주세요.
+댓글 인증이 어려우시면 류서하 또는 관리자에게 SOOP 아이디와 닉네임을 알려주세요.
 </p>
 
-<a class="btn ghost"
+<a
+ class="btn ghost"
  href="https://www.sooplive.com/station/smkim82372"
- target="_blank" rel="noopener noreferrer">
+ target="_blank"
+ rel="noopener noreferrer">
 류서하 방송국 바로가기
 </a>
 
 </div>
 
 <button class="btn disabled" disabled>
-SOOP 공식 로그인 · 승인 대기 중
+SOOP 공식 로그인 · 점검 중
 </button>
 
 <p class="note">
@@ -273,10 +418,11 @@ SOOP 공식 로그인 · 승인 대기 중
 
 <div class="profile">
 
-<div class="status">● 회원 로그인 완료</div>
+<div class="status">
+● 회원 로그인 완료
+</div>
 
 <b id="nickname"></b>
-
 <p id="acorns"></p>
 
 </div>
@@ -287,12 +433,13 @@ SOOP 공식 로그인 · 승인 대기 중
 
 <p class="note">
 최초 한 번만 설정해주세요.<br>
-다음부터 초대 링크 없이 로그인할 수 있어요.
+다음부터 인증 댓글이나 초대 링크 없이 로그인할 수 있어요.
 </p>
 
 <form id="setupForm">
 
-<input id="setupPw"
+<input
+ id="setupPw"
  type="password"
  placeholder="놀이터 전용 비밀번호 (12자 이상)"
  autocomplete="new-password"
@@ -300,7 +447,8 @@ SOOP 공식 로그인 · 승인 대기 중
  maxlength="128"
  required>
 
-<input id="setupAgain"
+<input
+ id="setupAgain"
  type="password"
  placeholder="비밀번호 다시 입력"
  autocomplete="new-password"
@@ -313,14 +461,15 @@ SOOP 공식 로그인 · 승인 대기 중
 </button>
 
 </form>
-
 </div>
 
 <p class="status" id="configured" hidden>
 ✓ 전용 비밀번호 설정 완료
 </p>
 
-<a class="btn primary" id="enterBtn"
+<a
+ class="btn primary"
+ id="enterBtn"
  href="/playground.html">
 놀이터 입장
 </a>
@@ -330,45 +479,52 @@ SOOP 공식 로그인 · 승인 대기 중
 </button>
 
 </section>
-
 </div>
 </main>
 
 <script>
+
 (function(){
 
 const $ = id => document.getElementById(id);
 
 let returnUrl = '/playground.html';
 
-try{
+try {
+
  const raw = new URLSearchParams(
   location.search
  ).get('returnUrl');
 
  if(raw){
+
   const u = new URL(raw,location.origin);
-  const allowed = [
-   '/',
-   '/index.html',
-   '/playground.html',
-   '/sig.html',
-   '/excel.html'
-  ];
 
   if(
    u.origin === location.origin &&
-   allowed.includes(u.pathname)
+   [
+    '/',
+    '/index.html',
+    '/playground.html',
+    '/sig.html',
+    '/excel.html'
+   ].includes(u.pathname)
   ){
    returnUrl = u.pathname + u.search + u.hash;
   }
+
  }
+
 }catch{}
 
 $('enterBtn').href = returnUrl;
 
 function message(text){
  $('message').textContent = text;
+}
+
+function commentStatus(text){
+ $('commentStatus').textContent = text;
 }
 
 async function api(path,body){
@@ -383,7 +539,7 @@ async function api(path,body){
   body:JSON.stringify(body)
  });
 
- const d = await r.json();
+ const d = await r.json().catch(()=>({}));
 
  if(!r.ok || !d.success){
   throw new Error(d.error || '요청 실패');
@@ -426,6 +582,7 @@ async function refresh(){
 
   $('guest').hidden = false;
   $('member').hidden = true;
+
   $('sub').textContent = '류플단 회원 전용 공간';
 
   return;
@@ -441,10 +598,13 @@ async function refresh(){
 
   $('guest').hidden = false;
   $('member').hidden = true;
+
   $('sub').textContent = '류플단 회원 전용 공간';
 
   return;
  }
+
+ clearInterval(timer);
 
  $('guest').hidden = true;
  $('member').hidden = false;
@@ -457,7 +617,7 @@ async function refresh(){
  $('acorns').textContent =
   '🌰 나의 도토리 ' +
   Number(me.acorns || 0)
-   .toLocaleString('ko-KR') + '개';
+    .toLocaleString('ko-KR') + '개';
 
  try{
 
@@ -489,6 +649,7 @@ function bindForm(id,handler){
   );
 
   button.disabled = true;
+
   message('처리 중입니다...');
 
   try{
@@ -502,6 +663,127 @@ function bindForm(id,handler){
  });
 
 }
+
+let timer = null;
+let expiresAt = 0;
+
+function renderCountdown(){
+
+ const seconds = Math.max(
+  0,
+  Math.ceil((expiresAt-Date.now())/1000)
+ );
+
+ $('countdown').textContent = seconds
+  ? '남은 시간 ' +
+    Math.floor(seconds/60) + ':' +
+    String(seconds%60).padStart(2,'0')
+  : '인증번호 만료 · 다시 발급해주세요';
+
+ if(!seconds){
+  clearInterval(timer);
+  $('verifyComment').disabled = true;
+ }
+
+}
+
+bindForm('commentForm',async()=>{
+
+ $('commentBox').hidden = true;
+
+ clearInterval(timer);
+
+ const id = $('commentId').value.trim();
+
+ const d = await api('/api/soop/invite',{
+  action:'comment_issue',
+  user_id:id
+ });
+
+ $('commentCode').value = d.code;
+
+ $('commentBox').hidden = false;
+
+ $('verifyComment').disabled = false;
+
+ expiresAt = Date.now() +
+  Math.min(300,Number(d.expiresIn)||300)*1000;
+
+ renderCountdown();
+
+ timer = setInterval(renderCountdown,1000);
+
+ message('');
+
+ commentStatus(
+  '인증번호를 복사해 '+id+
+  ' 계정으로 댓글을 작성해주세요.'
+ );
+
+});
+
+$('copyCode').onclick = async()=>{
+
+ try{
+
+  await navigator.clipboard.writeText(
+   $('commentCode').value
+  );
+
+  commentStatus('인증번호를 복사했어요.');
+
+ }catch{
+
+  $('commentCode').focus();
+
+  $('commentCode').select();
+
+  commentStatus(
+   '선택된 인증번호를 복사해주세요.'
+  );
+
+ }
+
+};
+
+$('verifyComment').onclick = async()=>{
+
+ if(Date.now() >= expiresAt){
+  renderCountdown();
+  return;
+ }
+
+ $('verifyComment').disabled = true;
+
+ commentStatus('SOOP 댓글 확인 중...');
+
+ try{
+
+  await api('/api/soop/invite',{
+   action:'comment_verify'
+  });
+
+  clearInterval(timer);
+
+  $('commentBox').hidden = true;
+
+  message('✅ 본인 인증 및 로그인 완료');
+
+  await refresh();
+
+ }catch(e){
+
+  commentStatus(e.message);
+
+ }finally{
+
+  if(Date.now() < expiresAt){
+   $('verifyComment').disabled = false;
+  }
+
+ }
+
+};
 
 bindForm('loginForm',async()=>{
 
@@ -552,7 +834,7 @@ bindForm('inviteForm',async()=>{
 
  await api('/api/soop/invite',{
   action:'redeem',
-  token:token
+  token
  });
 
  message('✅ 초대 로그인 성공');
@@ -576,7 +858,7 @@ bindForm('recoverForm',async()=>{
  await api('/api/soop/password',{
   action:'recover',
   user_id:$('recoverId').value.trim(),
-  token:token,
+  token,
   password:pw
  });
 
@@ -618,7 +900,7 @@ $('logoutBtn').onclick = async()=>{
  if(!$('setupPanel').hidden){
 
   if(!confirm(
-   '아직 비밀번호를 설정하지 않았습니다. 로그아웃하면 새 초대 링크가 필요할 수 있습니다. 계속하시겠습니까?'
+   '아직 비밀번호를 설정하지 않았습니다. 다음 로그인 시 다시 인증이 필요합니다. 계속하시겠습니까?'
   )) return;
 
  }else{
@@ -640,6 +922,7 @@ $('logoutBtn').onclick = async()=>{
  }catch(e){
 
   message(e.message);
+
   $('logoutBtn').disabled = false;
 
  }
@@ -649,13 +932,14 @@ $('logoutBtn').onclick = async()=>{
 refresh().catch(e=>{
 
  message(e.message);
+
  $('sub').textContent =
   '잠시 후 새로고침해주세요.';
 
 });
 
 })();
-</script>
 
+</script>
 </body>
 </html>
