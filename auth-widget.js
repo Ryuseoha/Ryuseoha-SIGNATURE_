@@ -172,3 +172,254 @@
   document.addEventListener('visibilitychange',() => { if(!document.hidden) heartbeat(); });
   window.addEventListener('pageshow',event => { if(event.persisted){loggedOut=false;heartbeat();} });
 })();
+
+// 개인 알림함 + Web Push. 기존 도토리·접속자 위젯을 보존.
+(function(){
+  if(window.__ryuNotifications)return;
+  window.__ryuNotifications=true;
+  if(/^\/(?:admin-|auth(?:\.html|\/|$)|invite-login|chat-test)/i.test(location.pathname))return;
+  const API='/api/acorn/data?mode=notifications';
+  const targets=new Set(['/board.html','/playground.html#community-pred','/playground.html#acorn-gift']);
+  const category={comment:'댓글',prediction:'승부예측',gift:'도토리 선물'};
+  const el=(tag,cls,content)=>{
+    const node=document.createElement(tag);if(cls)node.className=cls;
+    if(content!==undefined)node.textContent=content;return node;
+  };
+  const createLink=(rel,href,extras={})=>{
+    if(document.querySelector('link[rel="'+rel+'"]'))return;
+    const l=el('link');l.rel=rel;l.href=href;Object.assign(l,extras);document.head.append(l);
+  };
+  createLink('manifest','/manifest.webmanifest');
+  createLink('apple-touch-icon','/push-icon-192.png');
+  const style=el('style');
+  style.textContent=`
+    .rnot-bell{position:relative;box-sizing:border-box;display:grid;place-items:center;flex:none;width:35px;height:35px;padding:0;border-radius:10px;border:1px solid #dbe3ea;background:#fff;color:#223344;cursor:pointer}
+    .rnot-bell svg{width:20px;height:20px;display:block}
+    .rnot-bell:focus-visible,.rnot-ui button:focus-visible,.rnot-ui a:focus-visible{outline:2px solid #526b88;outline-offset:2px}
+    .rnot-badge{position:absolute;right:-6px;top:-6px;border:2px solid #fff;background:#d92d46;color:white;border-radius:20px;font:750 10px/16px system-ui,sans-serif;min-width:16px;height:16px;padding:0 3px;box-sizing:content-box;white-space:nowrap}
+    .rnot-badge[hidden],.rnot-ui[hidden],.rnot-ui [hidden]{display:none!important}
+    #portal-auth.rnot-auth{display:flex!important;align-items:center;gap:7px;overflow:visible!important}
+    #portal-auth.rnot-auth>#authWidget,#portal-auth.rnot-auth>.login{min-width:0;flex:1 1 auto}
+    .rnot-bell.rnot-fixed{position:fixed;top:12px;z-index:10001}
+    .rnot-ui{box-sizing:border-box;position:fixed;right:12px;top:64px;z-index:10002;width:min(365px,calc(100vw - 24px));max-height:calc(100dvh - 85px);background:#fff;color:#223344;border:1px solid #dbe3ea;border-radius:14px;box-shadow:0 14px 44px #22334436;font:500 13px/1.5 system-ui,sans-serif;text-align:left;overflow:auto;overscroll-behavior:contain}
+    .rnot-ui *{box-sizing:border-box}
+    .rnot-head{display:flex;align-items:center;gap:9px;padding:14px 15px;border-bottom:1px solid #e6ebef;position:sticky;top:0;background:#fff;z-index:1}
+    .rnot-head strong{font-size:16px;color:#223344;flex:1}
+    .rnot-head button,.rnot-more,.rnot-toggle{border:0;background:#edf2f6;color:#3e586e;padding:7px 9px;font:700 11px/1.4 system-ui,sans-serif;border-radius:7px;cursor:pointer;white-space:nowrap}
+    .rnot-head .rnot-close{font-size:18px;padding:1px 7px;background:transparent}
+    .rnot-head button:disabled,.rnot-toggle:disabled{opacity:.5;cursor:default}
+    .rnot-settings{background:#f5f8fa;display:flex;align-items:center;gap:9px;padding:11px 15px;border-bottom:1px solid #e6ebef}
+    .rnot-settings>div{min-width:0;flex:1}
+    .rnot-settings strong{color:#223344;font-size:12px;display:block}
+    .rnot-settings span{display:block;color:#697e8d;font-size:11px;overflow-wrap:anywhere;line-height:1.4}
+    .rnot-toggle{border:1px solid #d5e0e7;background:#fff}
+    .rnot-toggle[data-enabled="true"]{color:#28795b;background:#e6f5ee;border-color:#cbebdd}
+    .rnot-list{list-style:none;margin:0;padding:0}
+    .rnot-list li{border-bottom:1px solid #e7edf1}
+    .rnot-item{display:grid;grid-template-columns:9px minmax(0,1fr);gap:8px;width:100%;padding:12px 14px;text-align:left;color:#223344;text-decoration:none;white-space:normal}
+    .rnot-item:hover{background:#f0f5f8}
+    .rnot-item[data-unread="true"]{background:#f2f6f9}
+    .rnot-dot{margin-top:5px;width:7px;height:7px;border-radius:50%;background:transparent}
+    .rnot-item[data-unread="true"] .rnot-dot{background:#d92d46}
+    .rnot-info{min-width:0}
+    .rnot-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#687f91;font-size:10px;line-height:1.3}
+    .rnot-info strong{display:block;margin:4px 0 2px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+    .rnot-info p{margin:0;color:#667a8b;font-size:12px;overflow-wrap:anywhere}
+    .rnot-empty{padding:22px 15px;text-align:center;color:#697e8d;margin:0;font-size:12px;line-height:1.6}
+    .rnot-empty a{color:#405e77;text-decoration:underline}
+    .rnot-more{display:block;margin:10px auto}
+    @media(max-width:380px){.rnot-bell{width:31px;height:31px}.rnot-bell svg{width:18px;height:18px}#portal-auth.rnot-auth{gap:5px}.rnot-head{padding:12px 11px}.rnot-ui{right:8px;width:calc(100vw - 16px)}}
+  `;
+  document.head.append(style);
+  let panel,bell,badge,listing,empty,markAll,more,settings,toggle,settingState;
+  let items=[],unread=0,hasMore=false,opened=false,guest=false,loading=false,deviceBusy=false,deviceEnabled=false;
+  let registration=null,publicKey=null;
+  const supported=()=>window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  function pos(){
+    if(!bell||!panel)return;
+    if(bell.classList.contains('rnot-fixed')){
+      const a=document.getElementById('authWidget');
+      const w=a?.getBoundingClientRect().width||85;
+      bell.style.right=(Math.min(w,innerWidth-65)+20)+'px';
+    }
+    const box=bell.getBoundingClientRect();
+    const top=Math.max(10,box.bottom+9);
+    panel.style.top=top+'px';panel.style.maxHeight='calc(100dvh - '+(top+12)+'px)';
+  }
+  function updateBadge(){
+    badge.hidden=unread<=0;badge.textContent=unread>99?'99+':String(unread);
+    bell.setAttribute('aria-label',unread?'알림 '+unread+'개':'알림');
+    markAll.disabled=unread<=0||guest;
+  }
+  function time(v){
+    const dt=new Date(v);if(!Number.isFinite(dt.getTime()))return '';
+    return new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Seoul'}).format(dt);
+  }
+  async function api(body,offset){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+    try{
+      const r=await fetch(API+(offset?'&offset='+offset:''),{
+        method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',
+        ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:controller.signal
+      });
+      if(r.status===401){let e=Error('로그인이 필요합니다.');e.status=401;throw e}
+      const data=await r.json();
+      if(!r.ok||!data.success)throw Error(data?.error||'알림 정보를 확인할 수 없어요.');
+      return data;
+    }finally{clearTimeout(timer)}
+  }
+  function render(message){
+    updateBadge();listing.replaceChildren();
+    settings.hidden=guest;
+    more.hidden=guest||!hasMore;more.disabled=loading;
+    empty.replaceChildren();
+    if(guest){
+      empty.append(document.createTextNode('로그인 후 나의 알림을 확인해 주세요. '));
+      const a=el('a','', '로그인');a.href='/auth.html?returnUrl='+encodeURIComponent(location.pathname+location.search);empty.append(a);
+      empty.hidden=false;return;
+    }
+    for(const n of items){
+      if(!targets.has(n.target))continue;
+      const li=el('li'),a=el('a','rnot-item'),dot=el('span','rnot-dot');
+      a.href=n.target;a.dataset.unread=String(!n.read_at);
+      const body=el('div','rnot-info'),meta=el('div','rnot-meta');
+      meta.append(el('span','',category[n.kind]||'알림'),el('span','',time(n.created_at)));
+      body.append(meta,el('strong','',n.title||'새로운 알림'),el('p','',n.body||''));
+      a.append(dot,body);li.append(a);listing.append(li);
+      a.addEventListener('click',async evt=>{
+        if(evt.ctrlKey||evt.metaKey||evt.shiftKey||evt.altKey)return;
+        evt.preventDefault();
+        if(!n.read_at){
+          try{await api({action:'read',id:n.id});n.read_at=new Date().toISOString();unread=Math.max(0,unread-1);updateBadge()}catch{}
+        }
+        location.href=n.target;
+      });
+    }
+    empty.hidden=items.length>0;
+    empty.textContent=message||'아직 새로운 알림이 없어요.';
+  }
+  async function refresh(append=false){
+    if(loading||(!opened&&document.hidden))return;
+    loading=true;
+    try{
+      const offset=append?items.length:0;
+      const d=await api(null,offset);
+      guest=false;unread=Math.max(0,Number(d.unread)||0);
+      if(append){
+        const known=new Set(items.map(x=>x.id));items.push(...d.items.filter(x=>!known.has(x.id)));
+        hasMore=d.hasMore;
+      }else{
+        const prior=items.slice(50),known=new Set(d.items.map(x=>x.id));
+        items=[...d.items,...(d.hasMore?prior.filter(x=>!known.has(x.id)):[])];
+        if(!prior.length)hasMore=d.hasMore;
+        if(!d.hasMore)hasMore=false;
+      }
+      if(opened)render();else updateBadge();
+    }catch(e){
+      if(e.status===401){guest=true;unread=0;items=[];hasMore=false;if(opened)render();else updateBadge();}
+      else if(opened&&!items.length)render('알림을 불러오지 못했어요. 잠시 후 다시 확인해 주세요.');
+    }finally{loading=false;if(more)more.disabled=false}
+  }
+  function setDevice(enabled,msg,disabled=false){
+    deviceEnabled=enabled;toggle.dataset.enabled=String(enabled);
+    toggle.textContent=enabled?'푸시 끄기':'푸시 켜기';
+    toggle.disabled=disabled;settingState.textContent=msg;
+  }
+  async function prepareDevice(){
+    if(guest||deviceBusy)return;
+    if(!supported()){
+      setDevice(false,'Chrome 등 지원 브라우저에서 이용해 주세요. iPhone/iPad는 홈 화면에 추가 후 이용할 수 있어요.',true);return;
+    }
+    if(Notification.permission==='denied'){
+      setDevice(false,'브라우저의 사이트 알림 권한을 허용해 주세요.',true);return;
+    }
+    deviceBusy=true;setDevice(false,'기기 설정 확인 중…',true);
+    try{
+      // Registration and public key may be prepared before permission, but
+      // permission and subscription are requested only from the explicit button.
+      registration=await navigator.serviceWorker.register('/push-sw.js',{scope:'/'});
+      registration=await navigator.serviceWorker.ready;
+      const d=await api({action:'settings'});publicKey=d.publicKey;
+      const sub=await registration.pushManager.getSubscription();
+      if(Notification.permission==='granted'&&sub){
+        const st=await api({action:'device_status',endpoint:sub.endpoint});
+        setDevice(!!st.enabled,st.enabled?'이 기기로 알림을 받고 있어요.':'이 기기에서 푸시 알림을 받을 수 있어요.');
+      }else setDevice(false,'사이트를 닫아도 알림을 받을 수 있어요.');
+    }catch{setDevice(false,'기기 연결을 확인한 뒤 다시 시도해 주세요.')}
+    finally{deviceBusy=false}
+  }
+  function keyBytes(key){
+    const pad='='.repeat((4-key.length%4)%4),raw=atob((key+pad).replace(/-/g,'+').replace(/_/g,'/'));
+    return Uint8Array.from(raw,c=>c.charCodeAt(0));
+  }
+  async function toggleDevice(){
+    if(deviceBusy||guest||!supported())return;
+    deviceBusy=true;toggle.disabled=true;
+    try{
+      if(deviceEnabled){
+        const sub=await registration?.pushManager.getSubscription();
+        if(sub){await api({action:'unsubscribe',endpoint:sub.endpoint});await sub.unsubscribe();}
+        setDevice(false,'이 기기의 푸시 알림을 껐어요.');return;
+      }
+      // Important: the permission prompt is initiated in the click handler.
+      const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+      if(permission!=='granted'){
+        setDevice(false,permission==='denied'?'사이트 알림 권한을 허용해 주세요.':'알림 허용이 필요해요.',permission==='denied');return;
+      }
+      if(!registration){
+        await navigator.serviceWorker.register('/push-sw.js',{scope:'/'});registration=await navigator.serviceWorker.ready;
+      }
+      if(!publicKey)publicKey=(await api({action:'settings'})).publicKey;
+      const bytes=keyBytes(publicKey);
+      let sub=await registration.pushManager.getSubscription();
+      if(sub?.options?.applicationServerKey){
+        const old=new Uint8Array(sub.options.applicationServerKey);
+        if(old.length!==bytes.length||old.some((v,i)=>v!==bytes[i])){await sub.unsubscribe();sub=null;}
+      }
+      if(!sub)sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+      await api({action:'subscribe',subscription:sub.toJSON()});
+      setDevice(true,'이 기기로 알림을 받고 있어요.');
+    }catch(e){setDevice(deviceEnabled,e?.message||'푸시 알림 설정에 실패했어요.')}
+    finally{deviceBusy=false;if(Notification.permission!=='denied')toggle.disabled=false}
+  }
+  function close(){
+    opened=false;panel.hidden=true;bell.setAttribute('aria-expanded','false');
+  }
+  async function open(){
+    if(opened){close();return;}
+    opened=true;panel.hidden=false;bell.setAttribute('aria-expanded','true');
+    render('알림 확인 중…');pos();await refresh();if(opened&&!guest)prepareDevice();
+  }
+  function init(){
+    bell=el('button','rnot-bell');bell.type='button';bell.setAttribute('aria-expanded','false');bell.setAttribute('aria-controls','ryuNotificationPanel');
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+    const p=document.createElementNS(ns,'path');p.setAttribute('d','M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4');svg.append(p);
+    badge=el('span','rnot-badge');badge.hidden=true;bell.append(svg,badge);bell.addEventListener('click',open);
+    const portal=document.getElementById('portal-auth');
+    if(portal){portal.classList.add('rnot-auth');portal.append(bell)}
+    else{bell.classList.add('rnot-fixed');document.body.append(bell);setTimeout(pos,500)}
+    panel=el('section','rnot-ui');panel.id='ryuNotificationPanel';panel.hidden=true;panel.setAttribute('aria-label','나의 알림함');
+    const top=el('div','rnot-head'),closeButton=el('button','rnot-close','×');closeButton.type='button';closeButton.setAttribute('aria-label','알림함 닫기');closeButton.addEventListener('click',()=>{close();bell.focus()});
+    markAll=el('button','','모두 읽음');markAll.type='button';markAll.addEventListener('click',async()=>{
+      markAll.disabled=true;
+      try{await api({action:'read_all'});items.forEach(n=>{n.read_at=n.read_at||new Date().toISOString()});unread=0;render();await refresh()}catch{markAll.disabled=false}
+    });
+    top.append(el('strong','','알림'),markAll,closeButton);
+    settings=el('div','rnot-settings');const settingCopy=el('div');settingState=el('span','','내 기기로 알림 받기');
+    settingCopy.append(el('strong','','휴대폰 푸시 알림'),settingState);
+    toggle=el('button','rnot-toggle','푸시 켜기');toggle.type='button';toggle.addEventListener('click',toggleDevice);
+    settings.append(settingCopy,toggle);
+    listing=el('ul','rnot-list');empty=el('p','rnot-empty','알림 확인 중…');
+    more=el('button','rnot-more','지난 알림 더 보기');more.type='button';more.hidden=true;more.addEventListener('click',()=>refresh(true));
+    panel.append(top,settings,listing,empty,more);document.body.append(panel);updateBadge();
+    document.addEventListener('click',e=>{if(opened&&!panel.contains(e.target)&&!bell.contains(e.target))close()});
+    document.addEventListener('keydown',e=>{if(opened&&e.key==='Escape'){close();bell.focus()}});
+    window.addEventListener('resize',pos);
+    window.addEventListener('scroll',()=>{if(opened)pos()},{passive:true});
+    if('ResizeObserver' in window){const a=document.getElementById('authWidget');if(a)new ResizeObserver(pos).observe(a)}
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+    refresh();setInterval(()=>{if(!guest)refresh()},35000);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
