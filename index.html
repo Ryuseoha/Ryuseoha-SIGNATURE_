@@ -225,12 +225,12 @@ a:focus-visible,button:focus-visible{outline:2px solid #526b88;outline-offset:3p
 #excel-records{scroll-margin-top:120px}
 @media(min-width:651px) and (max-width:1000px){#excel-records .excelrecord-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-/* 승부예측 게시판: 메인에는 최대 다섯 건만 표시 */
+/* 승부예측 게시판: 메인에는 최대 세 건만 표시 */
 .pred-preview{background:#fff;border:1px solid #dbe3ea;border-radius:12px;box-shadow:0 7px 25px #273c5010;padding:16px 17px;min-width:0}
 .pred-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}
 .pred-head h2{margin:0;font-size:18px;color:#253747;letter-spacing:-.04em}
 .pred-head .community-all{white-space:nowrap}
-.pred-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pred-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pred-card{display:flex;flex-direction:column;gap:9px;border:1px solid #dce4eb;background:#f9fbfc;border-radius:10px;padding:12px;min-width:0;color:inherit;text-decoration:none}
 .pred-card:hover{border-color:#9fb2c1;background:#f3f7fa}
 .pred-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -246,6 +246,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #526b88;outline-offset:3p
 .pred-bar span:first-child{background:#6988a7}.pred-bar span:last-child{background:#c98597}
 .pred-footer{display:flex;justify-content:space-between;gap:8px;color:#607489;font-size:11px}
 .pred-message{margin:0;color:#677984;font-size:14px;grid-column:1/-1;padding:10px 0}
+@media(min-width:721px) and (max-width:1000px){.pred-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.pred-preview{padding:14px 12px}.pred-head h2{font-size:16px}.pred-list{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head><body>
@@ -515,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
    const rows=d.posts.filter(p=>p&&typeof p==='object').map((p,i)=>({p,i})).sort((x,y)=>{
     const pri=p=>p.status==='open'?0:p.status==='closed'?1:2;
     return pri(x.p)-pri(y.p)||x.i-y.i;
-   }).slice(0,5).map(x=>x.p);
+   }).slice(0,3).map(x=>x.p);
    if(rows.length)list.replaceChildren(...rows.map(p=>card(p,d.prediction_enabled)));
    else message('아직 승부예측 게시물이 없어요.');
    loaded=true;
