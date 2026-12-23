@@ -3,11 +3,11 @@ const crypto=require('crypto');
 const SITE='https://ryuseoha-signature.vercel.app';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const kinds=['omok','yut'];
-const names={1:'도',2:'개',3:'걸',4:'윷',5:'모'};
+const names={'-1':'빽도',1:'도',2:'개',3:'걸',4:'윷',5:'모'};
 function error(code){const e=new Error(code);e.code=code;throw e;}
 function initial(kind){
   if(kind==='omok')return {turn:1,finished:false,winner:null,reason:null,board:Array(225).fill(0),moves:0,last:null};
-  if(kind==='yut')return {turn:1,finished:false,winner:null,reason:null,pieces:[Array(4).fill('S'),Array(4).fill('S')],phase:'roll',roll:null,last:null};
+  if(kind==='yut')return {turn:1,finished:false,winner:null,reason:null,pieces:[Array(4).fill('S'),Array(4).fill('S')],trails:[['S','S','S','S'].map(x=>[x]),['S','S','S','S'].map(x=>[x])],phase:'roll',roll:null,last:null};
   error('MP_INVALID');
 }
 function omok(s,seat,b){
@@ -27,50 +27,84 @@ function omok(s,seat,b){
   const moves=s.moves+1,finished=win||moves===225;
   return {...s,board,moves,turn:finished?seat:3-seat,finished,winner:win?seat:null,reason:win?'five':finished?'draw':null,last:{seat,row:b.row,col:b.col}};
 }
-function advance(pos,steps){
+// Trace every traversed space: a backdo reverses the actual last step, including shortcuts.
+function trace(pos,steps){
   let route=pos==='O5'?'A':pos==='O10'||pos==='C'?'B':null;
+  const path=[];
   for(let i=0;i<steps;i++){
     if(pos==='F')break;
-    if(pos==='S'){pos='O1';continue;}
-    if(i===0&&route==='A'&&pos==='O5'){pos='A1';continue;}
-    if(i===0&&route==='B'&&pos==='O10'){pos='B1';continue;}
-    if(pos==='C'){pos=route==='A'?'A3':'B3';continue;}
-    if(/^O\d+$/.test(pos)){const n=Number(pos.slice(1));pos=n===19?'F':'O'+(n+1);continue;}
-    switch(pos){
-      case 'A1':pos='A2';route='A';break;
-      case 'A2':pos='C';route='A';break;
-      case 'A3':pos='A4';route='A';break;
-      case 'A4':pos='O15';break;
-      case 'B1':pos='B2';route='B';break;
-      case 'B2':pos='C';route='B';break;
-      case 'B3':pos='B4';route='B';break;
-      case 'B4':pos='F';break;
-      default:error('MP_INVALID');
+    if(pos==='S')pos='O1';
+    else if(i===0&&route==='A'&&pos==='O5')pos='A1';
+    else if(i===0&&route==='B'&&pos==='O10')pos='B1';
+    else if(pos==='C')pos=route==='A'?'A3':'B3';
+    else if(/^O\d+$/.test(pos)){
+      const n=Number(pos.slice(1));pos=n===19?'F':'O'+(n+1);
+    }else{
+      switch(pos){
+        case 'A1':pos='A2';route='A';break;
+        case 'A2':pos='C';route='A';break;
+        case 'A3':pos='A4';route='A';break;
+        case 'A4':pos='O15';break;
+        case 'B1':pos='B2';route='B';break;
+        case 'B2':pos='C';route='B';break;
+        case 'B3':pos='B4';route='B';break;
+        case 'B4':pos='F';break;
+        default:error('MP_INVALID');
+      }
     }
+    path.push(pos);
   }
-  return pos;
+  return path;
+}
+function advance(pos,steps){return trace(pos,steps).at(-1)||pos;}
+// Existing rooms (before this update) have positions but no route history.
+// Recover a valid canonical approach for those pieces; new moves store the exact route.
+function fallbackTrail(pos){
+  const outer=['S',...Array.from({length:19},(_,i)=>'O'+(i+1))];
+  const a=[...outer.slice(0,6),'A1','A2','C','A3','A4'];
+  const b=[...outer.slice(0,11),'B1','B2','C','B3','B4'];
+  if(pos==='F')return ['F'];
+  for(const path of [outer,b,a]){const at=path.indexOf(pos);if(at>=0)return path.slice(0,at+1);}
+  error('MP_INVALID');
+}
+function trailsOf(s){
+  return s.pieces.map((team,t)=>team.map((p,i)=>{
+    const path=s.trails?.[t]?.[i];
+    return Array.isArray(path)&&path.length>0&&path.length<=64&&path.at(-1)===p?path.slice():fallbackTrail(p);
+  }));
 }
 function yut(s,seat,b,randomInt=crypto.randomInt){
   if(b.action==='roll'){
     if(s.phase!=='roll')error('MP_PHASE');
     const faces=Array.from({length:4},()=>randomInt(2));
-    const sum=faces.reduce((a,x)=>a+x,0),steps=sum||5;
-    return {...s,phase:'move',roll:{faces,steps,name:names[steps]},last:{type:'roll',seat,steps,name:names[steps]}};
+    const sum=faces.reduce((a,x)=>a+x,0),steps=sum===1&&faces[0]===1?-1:sum||5;
+    const roll={faces,steps,name:names[steps]};
+    if(steps===-1&&!s.pieces[seat-1].some(p=>p!=='S'&&p!=='F'))
+      return {...s,turn:3-seat,phase:'roll',roll:null,last:{type:'pass',seat,...roll}};
+    return {...s,phase:'move',roll,last:{type:'roll',seat,...roll}};
   }
   if(b.action!=='move'||s.phase!=='move'||!s.roll)error('MP_PHASE');
   if(!Number.isInteger(b.piece)||b.piece<0||b.piece>3)error('MP_INVALID');
   const own=s.pieces[seat-1].slice(),op=s.pieces[2-seat].slice(),from=own[b.piece];
-  if(from==='F')error('MP_INVALID');
-  const to=advance(from,s.roll.steps),moving=from==='S'?[b.piece]:own.map((p,i)=>p===from?i:-1).filter(i=>i>=0);
-  for(const i of moving)own[i]=to;
+  const back=s.roll.steps===-1;
+  if(from==='F'||(back&&from==='S'))error('MP_INVALID');
+  const trails=trailsOf(s),ownTrails=trails[seat-1],opTrails=trails[2-seat];
+  const moving=from==='S'?[b.piece]:own.map((p,i)=>p===from?i:-1).filter(i=>i>=0);
+  let path=ownTrails[b.piece].slice();
+  if(back){if(path.length<2)error('MP_INVALID');path.pop();}
+  else path.push(...trace(from,s.roll.steps));
+  const to=path.at(-1);
+  for(const i of moving){own[i]=to;ownTrails[i]=path.slice();}
+  // When a group joins another own piece, the arriving route is shared by the stack.
+  if(to!=='S'&&to!=='F')for(let i=0;i<own.length;i++)if(own[i]===to)ownTrails[i]=path.slice();
   let captured=0;
-  if(to!=='F'&&to!=='S')for(let i=0;i<op.length;i++)if(op[i]===to){captured++;op[i]='S';}
+  if(to!=='F'&&to!=='S')for(let i=0;i<op.length;i++)if(op[i]===to){captured++;op[i]='S';opTrails[i]=['S'];}
   const finished=own.every(p=>p==='F');
   const extra=!finished&&(s.roll.steps>=4||captured>0);
   const pieces=seat===1?[own,op]:[op,own];
-  return {...s,pieces,turn:finished||extra?seat:3-seat,phase:'roll',roll:null,
+  return {...s,pieces,trails,turn:finished||extra?seat:3-seat,phase:'roll',roll:null,
     finished,winner:finished?seat:null,reason:finished?'home':null,
-    last:{type:'move',seat,from,to,pieces:moving.map(i=>i+1),steps:s.roll.steps,name:s.roll.name,captured,extra}};
+    last:{type:'move',seat,from,to,pieces:moving.map(i=>i+1),steps:s.roll.steps,name:s.roll.name,faces:s.roll.faces,captured,extra}};
 }
 function next(room,body,randomInt){
   if(room.status!=='playing')error('MP_CLOSED');
