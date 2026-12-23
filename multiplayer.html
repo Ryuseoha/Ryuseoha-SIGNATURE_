@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>류플단 대전실 | RYU SEOHA</title>
+<style>
+:root{--bg:#f1f5f8;--paper:#fff;--ink:#223344;--muted:#667c8d;--line:#dbe3ea;--accent:#526b88;--blue:#e8eff6;--board:#e8b978}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh;font:400 14px/1.5 Pretendard,"Noto Sans KR",system-ui,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:disabled{cursor:default;opacity:.45}a:focus-visible,button:focus-visible{outline:2px solid #5080ae;outline-offset:3px}[hidden]{display:none!important}
+.portal-top{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:12}.top-inner{max-width:1060px;margin:auto;padding:13px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:8px;font:400 20px Georgia,serif;letter-spacing:1px;white-space:nowrap}.monogram{display:grid;place-items:center;width:35px;height:35px;border:1px solid #a2b2c0;border-radius:50%;font:400 16px Georgia,serif;letter-spacing:0}.nav{display:flex;gap:16px;align-items:center;overflow-x:auto;scrollbar-width:none}.nav a{font-size:13px;white-space:nowrap;font-weight:650;color:var(--muted);padding:8px 0}.nav a[aria-current]{color:var(--ink);box-shadow:0 2px 0 var(--accent)}#portal-auth{display:flex;align-items:center;max-width:48%;gap:7px;min-width:0;flex-shrink:0}#portal-auth .login,#portal-auth #authWidget{display:block!important;position:static!important;max-width:100%!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--ink)!important;color:#fff!important;font:700 13px system-ui,sans-serif!important;border-radius:10px!important;padding:10px 14px!important;box-shadow:none!important}
+main{max-width:960px;margin:auto;padding:26px 22px 60px}.back{color:var(--accent);font-weight:650;font-size:13px;display:inline-block;margin-bottom:17px}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}.intro h1{margin:0;font-size:32px;letter-spacing:-1px}.intro p{margin:6px 0 0;color:var(--muted)}.free{color:#32764d;font-weight:750;background:#e7f3eb;border:1px solid #d6e8dc;border-radius:18px;padding:6px 11px;white-space:nowrap;font-size:12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:19px;box-shadow:0 6px 25px #273b4c0a}.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}.game-choice{position:relative;overflow:hidden;min-width:0;padding:18px;display:flex;gap:16px;align-items:center}.symbol{flex:none;width:65px;height:70px;border-radius:12px;display:grid;place-items:center;font-size:35px;background:#f3e9d8}.symbol.yut{background:#edf2f6}.game-choice h2{font-size:19px;margin:0 0 4px}.game-choice p{font-size:12px;color:var(--muted);margin:0 0 12px}.primary,.secondary,.danger{border-radius:8px;padding:10px 14px;min-height:42px;font-weight:700;font-size:13px;border:1px solid transparent}.primary{background:var(--ink);color:white}.secondary{background:#f1f5f8;border-color:var(--line);color:var(--accent)}.danger{color:#a74646;background:#fff;border-color:#e9c9c9}.primary:hover:not(:disabled){background:#3c5369}.secondary:hover:not(:disabled){background:#e3ebf1}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.section-head h2{font-size:18px;letter-spacing:-.4px;margin:0}.section-head small{color:var(--muted)}.room-list{display:grid;gap:8px}.lobby-room{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#f9fbfc}.lobby-room strong{display:block;font-size:14px;overflow-wrap:anywhere}.lobby-room small{display:block;font-size:12px;color:var(--muted);margin-top:4px}.empty{color:var(--muted);text-align:center;padding:24px 12px;margin:0}.status-message{min-height:21px;margin:0 0 12px;color:#536d84;font-size:13px;font-weight:650;overflow-wrap:anywhere}.notice{margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#e9f0f6;border-radius:10px;padding:12px;color:#405a73}.notice strong{font-size:14px}.guest-panel{text-align:center;padding:40px 15px}.guest-panel h2{margin:0 0 6px}.guest-panel p{color:var(--muted);margin:0 0 21px}.guest-panel .primary{display:inline-block}
+.room{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:14px}.game-stage{min-width:0;padding:16px}.room-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}.room-head h2{margin:0;font-size:21px}.players{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}.player{border:1px solid var(--line);border-radius:10px;padding:10px;background:#f5f7f9;min-width:0;display:flex;gap:8px;align-items:center}.player[data-turn=true]{border-color:#7699b9;background:#e9f1f8}.player .pill{width:25px;height:25px;border-radius:50%;flex:none;border:1px solid #79818a;background:#20282e;color:white;display:grid;place-items:center;font-size:11px;font-weight:750}.player:nth-child(2) .pill{background:#fff;color:#3d5468}.player strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.player div{min-width:0}.player small{color:var(--muted);font-size:11px}.turn{padding:10px 12px;text-align:center;background:#edf3f7;border-radius:10px;font-size:14px;font-weight:750;min-height:43px;margin:0 0 12px}.turn[data-mine=true]{background:#dceee3;color:#286642}.turn[data-finish=true]{background:#f8edcf;color:#755729}.side{display:flex;flex-direction:column;gap:12px}.side p{margin:7px 0;color:var(--muted);font-size:12px;line-height:1.6}.side h3{margin:0 0 8px;font-size:15px}.side .secondary,.side .danger{width:100%;margin-top:7px}.rules{font-size:12px;color:var(--muted);line-height:1.65;margin:0;padding-left:19px}.rules li{margin-bottom:7px}.turnlog{color:var(--muted);font-size:12px;min-height:20px;text-align:center;margin:12px 0 0}
+.omok{position:relative;width:100%;max-width:590px;aspect-ratio:1;margin:auto;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);isolation:isolate;background:linear-gradient(125deg,#f2ce90,#ddb071);border:1px solid #b88b4b;border-radius:9px;overflow:hidden;padding:3px}.omok::before{content:"";position:absolute;inset:calc(3px + (100% - 6px)/30);z-index:-1;background:repeating-linear-gradient(to right,#7a542f 0 1px,transparent 1px calc(100% / 14)),repeating-linear-gradient(to bottom,#7a542f 0 1px,transparent 1px calc(100% / 14));border-right:1px solid #7a542f;border-bottom:1px solid #7a542f}.cell{display:grid;place-items:center;position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;border:0;background:transparent;border-radius:50%;opacity:1!important}.cell:focus-visible{outline-offset:-2px;outline:2px solid #31597c}.cell:not(:disabled):hover::before{content:"";position:absolute;inset:17%;background:#17293c45;border-radius:50%}.stone{width:84%;height:84%;border-radius:50%;position:relative;z-index:1;box-shadow:0 2px 3px #52341c52}.stone.black{background:radial-gradient(circle at 32% 27%,#66717b,#20272d 60%,#11171c);border:1px solid #252a2b}.stone.white{background:radial-gradient(circle at 35% 29%,#fff,#e7e7df 65%,#bcc0b8);border:1px solid #bbb6aa}.stone.last::after{content:"";width:23%;height:23%;border:1.5px solid #e4892e;border-radius:50%;position:absolute;inset:38%;background:#d8a051}.cell[data-star=true]:empty::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#805c34}
+.yutboard{position:relative;width:100%;max-width:560px;aspect-ratio:1;background:#fbfcfd;border:1px solid var(--line);border-radius:13px;margin:auto;overflow:hidden}.yut-frame{position:absolute;inset:9%;border:2px dashed #a7b8c7;border-radius:5px}.yut-diagonal{position:absolute;width:116%;height:2px;top:50%;left:-8%;background:#a7b8c7;transform:rotate(45deg)}.yut-diagonal.rev{transform:rotate(-45deg)}.yut-node{position:absolute;width:8%;aspect-ratio:1;border:1px solid #91a6b9;border-radius:50%;background:#fff;transform:translate(-50%,-50%);display:grid;place-items:center;color:#8193a1;font-size:9px;line-height:1;text-align:center}.yut-node.corner{width:10%;border-width:2px;background:#e9f0f6;font-weight:700}.yut-node.home{width:11%;background:#dfe9f2;color:#425d77;font-size:10px;font-weight:800}.yut-node .token{display:grid;align-items:center;justify-items:center;width:100%;height:100%;border-radius:50%;font-size:12px;font-weight:800;line-height:1;color:#fff;box-shadow:0 1px 3px #22334444;white-space:nowrap}.token.p1,.team.p1{background:#233849;color:white}.token.p2,.team.p2{background:#b45b64;color:white}.token.multi{font-size:9px}.side-count{display:flex;gap:8px;justify-content:center;margin:12px 0 5px}.team{border-radius:8px;padding:8px 10px;font-size:12px;text-align:center;flex:1}.team b{font-weight:800}.rollbar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:12px 0 0}.sticks{display:flex;gap:5px;height:36px;align-items:center}.stick{display:grid;place-items:center;width:16px;height:33px;border-radius:8px;border:1px solid #b8823e;background:#dfb474;color:#70512d;font-size:11px}.stick.flat{background:#fff5d6}.rollname{font-size:15px;font-weight:800;color:#344f68}.piece-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0}.piece{padding:10px 3px;border-radius:7px;border:1px solid #becddd;background:#e9f1f8;color:#34526c;font-size:12px;font-weight:700;min-width:0}.piece:disabled{opacity:.5}.piece small{display:block;font-size:10px;font-weight:500;margin-top:2px}.waiting{text-align:center;padding:40px 10px;color:var(--muted)}.waiting strong{display:block;color:var(--ink);font-size:18px;margin-bottom:8px}footer{text-align:center;font-size:12px;color:var(--muted);padding:20px;border-top:1px solid var(--line)}
+@media(max-width:800px){.top-inner{flex-wrap:wrap;padding:12px 18px 0;gap:6px}.nav{order:3;flex-basis:100%;gap:18px;padding-bottom:3px}.nav a{padding:9px 0}.room{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side-count{margin-top:10px}main{padding:21px 16px 40px}.intro h1{font-size:27px}}
+@media(max-width:540px){.brand{font-size:18px}.monogram{width:32px;height:32px}.top-inner{padding:10px 13px 0}.nav{gap:16px}.nav a{font-size:12px}.intro{align-items:flex-start;gap:7px}.intro h1{font-size:25px}.intro p{font-size:12px;max-width:230px}.free{padding:5px 7px;font-size:10px}.choices{gap:8px}.game-choice{display:block;padding:12px}.symbol{width:46px;height:46px;font-size:26px;margin-bottom:8px}.game-choice h2{font-size:16px}.game-choice p{font-size:11px;min-height:33px}.game-choice .primary{width:100%;font-size:13px;padding:9px 7px}.panel{padding:13px}.game-stage{padding:10px}.room-head h2{font-size:18px}.side{display:block}.side .panel{margin-bottom:10px}.players{gap:6px}.player{padding:8px;gap:5px}.player strong{font-size:12px}.player .pill{width:22px;height:22px}.turn{font-size:13px}.room{gap:10px}.yut-node .token{font-size:9px}.token.multi{font-size:7px}.yut-node.home{font-size:8px}.piece{font-size:11px}.piece small{font-size:9px}.lobby-room .primary{padding:9px;font-size:12px}.notice{font-size:12px}.notice strong{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="portal-top"><div class="top-inner"><a class="brand" href="/"><span class="monogram">RS</span>RYU SEOHA</a><nav class="nav" aria-label="메뉴"><a href="/">메인</a><a href="/playground.html">류플단 놀이터</a><a href="/multiplayer.html" aria-current="page">류플단 대전실</a><a href="/board.html">시청자 게시판</a><a href="/videos.html">영상 모아보기</a></nav><div id="portal-auth"><a class="login" href="/auth.html?returnUrl=%2Fmultiplayer.html">로그인</a></div></div></header>
+<main>
+<a class="back" href="/#playground-top">‹ 메인으로 돌아가기</a>
+<div class="intro"><div><h1>류플단 대전실</h1><p>류플단끼리 같이 즐기는 1:1 보드게임</p></div><span class="free">무료 대전</span></div>
+<p id="message" class="status-message" role="status" aria-live="polite">대전실을 연결하는 중…</p>
+<section class="panel guest-panel" id="guest" hidden><h2>로그인 후 대전할 수 있어요</h2><p>류플단 회원끼리 방을 만들고 참여할 수 있습니다.</p><a class="primary" href="/auth.html?returnUrl=%2Fmultiplayer.html">로그인</a></section>
+<section id="lobby" hidden>
+<div class="choices">
+<article class="panel game-choice"><div class="symbol" aria-hidden="true">⚫</div><div><h2>오목</h2><p>15×15 판에서 다섯 돌 먼저 연결하기</p><button class="primary" data-create="omok">오목 방 만들기</button></div></article>
+<article class="panel game-choice"><div class="symbol yut" aria-hidden="true">🪵</div><div><h2>윷놀이</h2><p>네 개의 말을 먼저 완주시키면 승리</p><button class="primary" data-create="yut">윷놀이 방 만들기</button></div></article>
+</div>
+<div class="notice" id="resume" hidden><strong>참여 중인 대전이 있어요.</strong><button class="secondary" id="resume-btn">내 방으로 이동 ›</button></div>
+<section class="panel"><div class="section-head"><h2>참여 가능한 방</h2><small id="room-count">0개</small></div><div class="room-list" id="room-list"></div></section>
+<p style="color:var(--muted);font-size:12px;text-align:center;margin-top:18px">도토리를 사용하거나 보상으로 받지 않는 무료 게임이에요.</p>
+</section>
+<section class="room" id="room" hidden>
+<div class="panel game-stage">
+<div class="room-head"><h2 id="game-name">대전</h2><button class="secondary" id="back-lobby">대기실</button></div>
+<div class="players"><div class="player" id="p1"><span class="pill" aria-hidden="true">1</span><div><strong id="name1">방장</strong><small id="role1">선공</small></div></div><div class="player" id="p2"><span class="pill" aria-hidden="true">2</span><div><strong id="name2">입장 대기</strong><small id="role2">후공</small></div></div></div>
+<p class="turn" role="status" id="turn"></p>
+<div class="waiting" id="waiting" hidden><strong>상대방을 기다리는 중</strong>다른 회원이 대전실에서 내 방에 참여하면 시작해요.</div>
+<div class="omok" id="omok" aria-label="오목판 15×15" hidden></div>
+<div id="yut" hidden>
+<div class="yutboard" id="yutboard" aria-label="윷놀이판"><div class="yut-frame"></div><div class="yut-diagonal"></div><div class="yut-diagonal rev"></div></div>
+<div class="side-count"><div class="team p1" id="yutcount1"></div><div class="team p2" id="yutcount2"></div></div>
+<div class="rollbar"><div class="sticks" id="sticks" aria-label="윷 던지기 결과"></div><span class="rollname" id="rollname"></span><button class="primary" id="roll">윷 던지기</button></div>
+<div class="piece-controls" id="pieces"></div>
+</div>
+<p class="turnlog" id="last"></p>
+</div>
+<aside class="side"><div class="panel"><h3>이용 안내</h3><ul class="rules" id="rules"></ul></div><div class="panel"><h3>방 관리</h3><p>대기실로 나가도 게임은 유지됩니다. 기권하면 상대가 승리해요.</p><button class="secondary" id="refresh">상태 새로고침</button><button class="danger" id="leave">방 나가기</button></div></aside>
+</section>
+</main><footer>RYU SEOHA · 류플단 공식 팬 커뮤니티</footer>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), api='/api/acorn/games?mode=multiplayer';
+let room=null,myRoom=null,view='lobby',busy=false,loggedOut=false,sequence=0,timer=null,gameRendered=null;
+const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const show=(msg)=>{$('message').textContent=msg||'';};
+const nameOf=k=>k==='omok'?'오목':'윷놀이';
+function setView(v){view=v;$('guest').hidden=v!=='guest';$('lobby').hidden=v!=='lobby';$('room').hidden=v!=='room';}
+async function request(body=null,id=null){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ try{
+ const r=await fetch(api+(id?'&room='+encodeURIComponent(id):''),{cache:'no-store',credentials:'same-origin',signal:controller.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+ let d;try{d=await r.json()}catch{throw Error('대전 서버 응답을 확인할 수 없어요.');}
+ if(!r.ok||d.success!==true){const e=Error(d.error||'요청 실패');e.status=r.status;e.code=d.code;throw e;}return d;
+ }finally{clearTimeout(timeout);}
+}
+function handle(e){if(e.status===401||e.code==='MP_MEMBER'){loggedOut=true;room=null;setView('guest');show('');}else show(e.message||'연결 상태를 확인해주세요.');}
+function renderLobby(data){
+ myRoom=data.my_room||null;$('resume').hidden=!myRoom;$('room-count').textContent=data.rooms.length+'개';const list=$('room-list');list.replaceChildren();
+ document.querySelectorAll('[data-create]').forEach(b=>b.disabled=busy||!!myRoom);
+ if(!data.rooms.length)list.append(node('p','empty','아직 대기 중인 방이 없어요. 새 방을 만들어보세요.'));
+ for(const r of data.rooms){const card=node('article','lobby-room'),copy=node('div');copy.append(node('strong','',nameOf(r.kind)+' · '+r.host+'님의 방'),node('small','','1 / 2명 · 입장 가능'));const b=node('button','primary','참여하기');b.type='button';b.disabled=busy||!!myRoom;b.onclick=()=>action({action:'join',id:r.id});card.append(copy,b);list.append(card);}
+}
+function canMove(){return !!room&&room.status==='playing'&&!busy&&!loggedOut&&room.state.turn===room.seat&&!room.state.finished;}
+function drawOmok(r){
+ const board=$('omok');if(board.children.length!==225){board.replaceChildren();for(let y=0;y<15;y++)for(let x=0;x<15;x++){const c=node('button','cell');c.type='button';c.setAttribute('aria-label',(y+1)+'행 '+(x+1)+'열');c.dataset.star=String([3,7,11].includes(y)&&[3,7,11].includes(x));c.onclick=()=>action({action:'place',row:y,col:x,id:room.id,version:room.version});board.append(c);}}
+ const st=r.state;for(let i=0;i<225;i++){const c=board.children[i],v=st.board[i];c.disabled=!canMove()||v!==0;c.replaceChildren();c.setAttribute('aria-label',(Math.floor(i/15)+1)+'행 '+(i%15+1)+'열'+(v===1?' 흑돌':v===2?' 백돌':' 빈 자리'));
+ if(v){const last=st.last&&st.last.row*15+st.last.col===i;c.append(node('span','stone '+(v===1?'black':'white')+(last?' last':'')));}}
+}
+const positions={S:[6,6],O5:[6,0],O10:[0,0],O15:[0,6],A1:[4.8,1.2],A2:[3.9,2.1],C:[3,3],A3:[2.1,3.9],A4:[1.2,4.8],B1:[1.2,1.2],B2:[2.1,2.1],B3:[3.9,3.9],B4:[4.8,4.8]};
+for(let i=1;i<20;i++){if(i<5)positions['O'+i]=[6,6-i*1.2];else if(i>5&&i<10)positions['O'+i]=[6-(i-5)*1.2,0];else if(i>10&&i<15)positions['O'+i]=[0,(i-10)*1.2];else if(i>15)positions['O'+i]=[(i-15)*1.2,6];}
+const ynodes={};
+function buildYut(){if(Object.keys(ynodes).length)return;for(const [pos,[x,y]] of Object.entries(positions)){const d=node('div','yut-node'+(pos==='S'?' home':['O5','O10','O15','C'].includes(pos)?' corner':''),pos==='S'?'출발·도착':'');d.style.left=(9+x/6*82)+'%';d.style.top=(9+y/6*82)+'%';ynodes[pos]=d;$('yutboard').append(d);}}
+function drawYut(r){
+ buildYut();const s=r.state;
+ for(const [pos,d] of Object.entries(ynodes)){d.textContent=pos==='S'?'출발·도착':'';if(pos==='S')continue;for(let seat=1;seat<=2;seat++){const nums=s.pieces[seat-1].map((p,i)=>p===pos?i+1:null).filter(Boolean);if(nums.length){d.replaceChildren(node('span','token p'+seat+(nums.length>2?' multi':''),nums.join('·')));d.setAttribute('aria-label',seat+'번 팀 말 '+nums.join(', '));}}}
+ for(let i=0;i<2;i++){$('yutcount'+(i+1)).textContent=(i===0?'1팀':'2팀')+' · 대기 '+s.pieces[i].filter(x=>x==='S').length+' / 완주 '+s.pieces[i].filter(x=>x==='F').length;}
+ $('sticks').replaceChildren();if(s.roll)for(const face of s.roll.faces)$('sticks').append(node('span','stick'+(face?' flat':''),face?'•':''));
+ $('rollname').textContent=s.roll?s.roll.name+' · '+s.roll.steps+'칸':'';
+ $('roll').disabled=!canMove()||s.phase!=='roll';
+ const pc=$('pieces');pc.replaceChildren();
+ for(let i=0;i<4;i++){const p=s.pieces[r.seat-1][i],b=node('button','piece','말 '+(i+1));b.type='button';b.append(node('small','',p==='S'?'출발 전':p==='F'?'완주':'판 위'));b.disabled=!canMove()||s.phase!=='move'||p==='F';b.onclick=()=>action({action:'move',id:room.id,version:room.version,piece:i});pc.append(b);}
+}
+function renderRoom(r){room=r;setView('room');const s=r.state,mine=r.seat===s.turn;
+ $('game-name').textContent=nameOf(r.kind)+' 대전';
+ $('name1').textContent=r.host+(r.seat===1?' (나)':'');$('name2').textContent=r.guest?r.guest+(r.seat===2?' (나)':''):'입장 대기';
+ $('role1').textContent=r.kind==='omok'?'흑돌 · 선공':'1팀 · 선공';$('role2').textContent=r.kind==='omok'?'백돌 · 후공':'2팀 · 후공';
+ $('p1').dataset.turn=String(r.status==='playing'&&s.turn===1);$('p2').dataset.turn=String(r.status==='playing'&&s.turn===2);
+ const turn=$('turn');turn.dataset.mine=String(r.status==='playing'&&mine);turn.dataset.finish=String(r.status==='finished'||r.status==='cancelled');
+ if(r.status==='waiting')turn.textContent='상대방 입장 대기';
+ else if(r.status==='cancelled')turn.textContent=s.reason==='expired'?'오랫동안 진행되지 않아 방이 종료됐어요.':'방이 취소됐어요.';
+ else if(r.status==='finished')turn.textContent=s.winner===null?'무승부':s.winner===r.seat?'승리! 축하해요.':'상대방이 승리했어요.';
+ else turn.textContent=mine?(r.kind==='yut'?(s.phase==='roll'?'내 차례 · 윷을 던져주세요':'내 차례 · 이동할 말을 골라주세요'):'내 차례 · 돌을 놓아주세요'):'상대방 차례';
+ $('waiting').hidden=r.status!=='waiting';$('omok').hidden=r.kind!=='omok'||r.status==='waiting';$('yut').hidden=r.kind!=='yut'||r.status==='waiting';
+ if(r.kind==='omok'&&r.status!=='waiting')drawOmok(r);
+ if(r.kind==='yut'&&r.status!=='waiting')drawYut(r);
+ let log='';if(s.reason==='resign')log='기권으로 종료됐어요.';
+ else if(s.last&&r.kind==='omok')log=(s.last.seat===1?'흑돌':'백돌')+' · '+(s.last.row+1)+'행 '+(s.last.col+1)+'열';
+ else if(s.last&&r.kind==='yut'){const t=s.last;log=t.seat+'팀 · '+t.name+(t.type==='move'?' · 말 '+t.pieces.join(',')+' 이동'+(t.captured?' · '+t.captured+'개 잡기':'')+(t.extra?' · 한 번 더!':''):'');}
+ $('last').textContent=log;
+ $('leave').textContent=r.status==='playing'?'기권하기':r.status==='waiting'?'방 닫기':'대기실로 돌아가기';$('leave').disabled=busy;$('back-lobby').disabled=busy;
+ if(gameRendered!==r.kind){$('rules').replaceChildren();for(const text of r.kind==='omok'?['흑돌이 먼저 놓고 번갈아 한 수씩 둬요.','가로·세로·대각선으로 5개 이상을 잇는 사람이 승리해요.','삼삼·장목 금지 등 렌주 규칙은 적용하지 않아요.']:['말 4개가 모두 결승점에 도착하면 승리해요.','도·개·걸·윷·모는 1~5칸 전진해요. 정확히 모서리·중앙에 멈추면 지름길을 이용해요.','내 말을 업어서 함께 이동하고, 상대 말을 잡으면 출발점으로 돌려보내요.','윷·모 또는 상대 말 잡기는 이동 후 한 번 더 던져요. 빽도 없이 진행해요.'])$('rules').append(node('li','',text));gameRendered=r.kind;}
+}
+async function load(){if(busy||loggedOut)return;const n=++sequence,which=view,id=which==='room'?room?.id:null;try{const d=await request(null,id);if(n!==sequence||busy||view!==which)return;if(id)renderRoom(d.room);else{setView('lobby');renderLobby(d);}show('');}catch(e){if(n===sequence)handle(e);}}
+async function action(body){if(busy||loggedOut)return;busy=true;sequence++;let errorMessage='';if(view==='room'&&room)renderRoom(room);else document.querySelectorAll('[data-create],#room-list button').forEach(b=>b.disabled=true);try{
+ const d=await request(body);if(d.room){myRoom=d.room.status==='waiting'||d.room.status==='playing'?d.room.id:null;renderRoom(d.room);}show('');
+ }catch(e){handle(e);errorMessage=$('message').textContent;}finally{busy=false;if(view==='room'&&room)renderRoom(room);await load();if(errorMessage&&!loggedOut)show(errorMessage);}}
+$('resume-btn').onclick=async()=>{if(busy||!myRoom)return;busy=true;sequence++;try{const d=await request(null,myRoom);renderRoom(d.room);show('');}catch(e){handle(e);}finally{busy=false;if(view==='room'&&room)renderRoom(room);}};
+document.querySelectorAll('[data-create]').forEach(b=>b.onclick=()=>action({action:'create',kind:b.dataset.create}));
+$('roll').onclick=()=>action({action:'roll',id:room.id,version:room.version});
+$('refresh').onclick=()=>load();
+function back(){if(busy)return;sequence++;room=null;setView('lobby');load();}
+$('back-lobby').onclick=back;
+$('leave').onclick=async()=>{if(!room||busy)return;if(['finished','cancelled'].includes(room.status)){back();return;}if(confirm(room.status==='playing'?'기권하면 상대방이 승리합니다. 기권할까요?':'대기 중인 방을 닫을까요?'))await action({action:'leave',id:room.id});};
+async function loop(){if(!document.hidden)await load();timer=setTimeout(loop,view==='room'?3000:7000);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)load()});
+loop();
+})();
+</script>
+<script src="/auth-widget.js" defer></script>
+<script>document.addEventListener('DOMContentLoaded',()=>{const p=document.getElementById('portal-auth'),w=document.getElementById('authWidget');if(w&&p&&!p.contains(w))p.replaceChildren(w)});</script>
+</body>
+</html>
