@@ -316,7 +316,7 @@ module.exports = async (req, res) => {
 
     if (
       !body ||
-      body.action !== 'paid_draw' ||
+      !['paid_draw','paid_draw_batch'].includes(body.action) ||
       !codes.includes(body.code) ||
       typeof body.request_id !== 'string' ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.request_id)
@@ -325,6 +325,28 @@ module.exports = async (req, res) => {
         success: false,
         error: '뽑기 정보를 확인해주세요.'
       });
+    }
+
+    // 일괄 뽑기는 서버에서 검증하고 하나의 DB 트랜잭션으로 처리합니다.
+    if (body.action === 'paid_draw_batch') {
+      if (![5,10].includes(body.count) ||
+          !Number.isSafeInteger(body.expected_cost) ||
+          body.expected_cost < 1 || body.expected_cost > 900719925474099 ||
+          !Number.isInteger(body.expected_rate) ||
+          body.expected_rate < 0 || body.expected_rate > 100) {
+        return res.status(400).json({
+          success:false,error:'뽑기 정보를 확인해주세요.'
+        });
+      }
+      const result = await db('rpc/acorn_paid_draw_batch_v1', {
+        p_user:s.user_id,
+        p_code:body.code,
+        p_request:body.request_id,
+        p_count:body.count,
+        p_expected_cost:body.expected_cost,
+        p_expected_rate:body.expected_rate
+      });
+      return res.json(result);
     }
 
     // 도토리 차감 및 당첨 판정
@@ -350,6 +372,7 @@ module.exports = async (req, res) => {
       DRAW_INVALID: '잘못된 응모 요청입니다.',
       DRAW_CONFIG_ERROR: '뽑기 설정을 확인해주세요.',
       DRAW_INSUFFICIENT: '도토리 잔액이 부족합니다.',
+      DRAW_BATCH_QUOTE_CHANGED: '뽑기 설정이 변경되었습니다. 새로 확인해주세요.',
       DRAW_REQUEST_MISMATCH: '이미 사용된 요청 번호입니다.',
       DRAW_INPUT_INVALID: '관리자 설정 정보를 확인해주세요.',
       DRAW_NOT_FOUND: '뽑기 내역이 없습니다.',
@@ -360,6 +383,7 @@ module.exports = async (req, res) => {
     if (Object.hasOwn(errors, e.dbMessage)) {
       return res.status(409).json({
         success: false,
+        code: e.dbMessage,
         error: errors[e.dbMessage]
       });
     }
