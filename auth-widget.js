@@ -397,7 +397,19 @@
     const p=document.createElementNS(ns,'path');p.setAttribute('d','M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4');svg.append(p);
     badge=el('span','rnot-badge');badge.hidden=true;bell.append(svg,badge);bell.addEventListener('click',open);
     const portal=document.getElementById('portal-auth');
-    if(portal){portal.classList.add('rnot-auth');portal.append(bell)}
+    if(portal){
+      // Existing portal pages move the login anchor with replaceChildren() on
+      // DOMContentLoaded. Preserve the bell even if that handler runs later.
+      const attachBell=()=>{
+        portal.classList.add('rnot-auth');
+        if(bell.parentNode!==portal)portal.append(bell);
+      };
+      attachBell();
+      document.addEventListener('DOMContentLoaded',attachBell,{once:true});
+      if(typeof MutationObserver==='function'){
+        new MutationObserver(attachBell).observe(portal,{childList:true});
+      }
+    }
     else{bell.classList.add('rnot-fixed');document.body.append(bell);setTimeout(pos,500)}
     panel=el('section','rnot-ui');panel.id='ryuNotificationPanel';panel.hidden=true;panel.setAttribute('aria-label','나의 알림함');
     const top=el('div','rnot-head'),closeButton=el('button','rnot-close','×');closeButton.type='button';closeButton.setAttribute('aria-label','알림함 닫기');closeButton.addEventListener('click',()=>{close();bell.focus()});
