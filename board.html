@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>류플단 시청자 게시판 | RYU SEOHA</title>
+<meta name="theme-color" content="#f2f5f8">
+<style>
+:root{--bg:#f2f5f8;--paper:#fff;--ink:#223344;--muted:#657b8c;--line:#dbe3ea;--accent:#526b88;--soft:#eaf0f5;--dark:#26394c}
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #7189a0;outline-offset:3px}button,input,textarea,select{min-width:0}a,button,summary{-webkit-tap-highlight-color:transparent}
+.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}.top-inner{max-width:1140px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 23px}.brand{display:flex;align-items:center;gap:9px;white-space:nowrap;font:20px Georgia,serif;letter-spacing:.7px}.monogram{width:33px;height:33px;display:grid;place-items:center;border:1px solid #9aabba;border-radius:50%;font:15px Georgia,serif;letter-spacing:-1px}.nav{display:flex;align-items:center;gap:22px;justify-content:center;flex:1;color:var(--muted);font-size:14px;font-weight:650}.nav a[aria-current]{color:var(--ink)}#portal-auth{max-width:40%;min-width:0}.login,#portal-auth #authWidget{display:block!important;position:static!important;max-width:100%!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:8px!important;background:var(--ink)!important;color:white!important;font:650 13px system-ui,sans-serif!important;padding:9px 14px!important;box-shadow:none!important}.mobile-nav{display:none}
+main{max-width:1080px;margin:auto;padding:32px 24px 55px}.back{display:inline-flex;color:var(--accent);font-size:13px;font-weight:650;margin-bottom:20px}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 0 18px}h1{font-size:clamp(24px,3.4vw,34px);letter-spacing:-1px;margin:0;font-weight:760}h2,h3,p{margin:0}h2{font-size:17px}h3{font-size:15px}.muted{font-size:13px;color:var(--muted)}.heading .muted{margin-top:5px}.primary,.secondary{padding:10px 15px;min-height:41px;border:1px solid var(--dark);border-radius:8px;background:var(--dark);color:white;font-weight:650;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}.secondary{background:#fff;border-color:var(--line);color:var(--accent)}.primary:hover{background:#3e556d}.secondary:hover{background:var(--soft)}
+.mission{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:12px;background:white;padding:14px 17px;margin:0 0 16px;font-size:13px;color:var(--muted)}.mission strong{font-size:14px;color:var(--ink)}.mission-text{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}.mission-progress{flex-shrink:0;min-width:75px;text-align:right}.progress{height:5px;background:#e2eaf0;border-radius:12px;overflow:hidden;margin-top:4px;width:100%}.progress i{display:block;width:0;height:100%;background:#7891ab;border-radius:12px}.board{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 26px #273c500b;overflow:hidden}.tabs{display:flex;align-items:stretch;gap:5px;padding:10px 15px;border-bottom:1px solid var(--line)}.tab{flex:1;max-width:160px;border:0;border-radius:8px;background:transparent;color:var(--muted);padding:11px 9px;font-size:14px;font-weight:650;white-space:nowrap}.tab[aria-pressed=true]{background:var(--soft);color:var(--ink)}.tab:hover{background:#f2f5f8}.tab span{font-size:11px;color:var(--muted);margin-left:5px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 19px;border-bottom:1px solid #e8eef3}.count{font-size:13px;font-weight:650;color:var(--muted)}.actions{display:flex;align-items:center;gap:8px}.toolbar button{font-size:12px;padding:6px 10px;min-height:34px}.list-header{display:grid;grid-template-columns:90px minmax(0,1fr) 120px 95px 60px;gap:10px;padding:10px 22px;background:#f8fafb;color:var(--muted);font-size:12px;font-weight:650}.list-header span:last-child{text-align:right}.post{border-bottom:1px solid #e8edf2;scroll-margin-top:95px}.post:last-child{border-bottom:0}.post summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:90px minmax(0,1fr) 120px 95px 60px;gap:10px;align-items:center;min-height:65px;padding:15px 22px;font-size:14px}.post summary::-webkit-details-marker{display:none}.post summary:hover{background:#f8fafc}.post[open] summary{background:#f2f6fa;border-bottom:1px solid var(--line)}.category{background:var(--soft);color:#557087;font-size:12px;font-weight:700;padding:5px 0;border-radius:6px;text-align:center;max-width:80px}.category[data-category="출첵방"]{background:#edf1eb;color:#54725c}.category[data-category="건의사항"]{background:#f4eef5;color:#785d7d}.post-title{min-width:0;overflow-wrap:anywhere;word-break:break-word;font-weight:690}.post-title .attach{margin-left:6px;color:var(--muted);font-size:12px;font-weight:450;white-space:nowrap}.by,.post-date,.reply-count{font-size:12px;color:var(--muted);overflow-wrap:anywhere;min-width:0}.reply-count{text-align:right;white-space:nowrap}.post-content{padding:24px 26px;background:#fcfdfe}.content-text,.comment-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;color:var(--ink);font-size:15px}.content-photo{display:block;max-width:100%;width:auto;max-height:800px;object-fit:contain;border-radius:10px;margin:16px 0}.video-link{margin-top:14px;display:inline-flex;border-radius:8px;padding:9px 13px;background:#eaf0f5;color:var(--accent);font-weight:650;font-size:13px}.post-tools{display:flex;justify-content:flex-end;margin-top:12px}.danger{border:1px solid #e8c7c5;border-radius:7px;background:#fff8f7;color:#ab4a48;padding:6px 11px;font-size:12px;font-weight:650}.comments{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}.comments h3{margin:0 0 10px}.comment{border-bottom:1px solid #e8edf2;padding:13px 0;display:grid;gap:5px}.comment-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.comment-input{display:flex;align-items:flex-end;gap:8px;margin-top:14px}.comment-input textarea{flex:1;min-width:0;min-height:58px;resize:vertical}.comment-input button{flex-shrink:0}
+.compose{scroll-margin-top:120px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px;background:white;box-shadow:0 7px 20px #273c5008}.compose[hidden]{display:none}.compose-inner{padding:20px;display:grid;gap:12px}.compose-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.field{display:grid;gap:6px;font-size:13px;color:var(--muted);font-weight:650}input,textarea,select{width:100%;padding:11px 12px;border:1px solid #cbd8e3;border-radius:8px;background:#fff;color:var(--ink);font-size:14px}textarea{min-height:120px;resize:vertical}input[type=file]{padding:9px}.form-bottom{display:flex;justify-content:flex-end;gap:9px}.notice{color:var(--muted);padding:44px 18px;text-align:center;font-size:14px;line-height:1.8}.notice .primary{margin-top:12px}.status{padding:10px 16px;border-radius:8px;background:#eaf0f5;color:#3e5a74;margin:0 0 12px;font-size:13px;overflow-wrap:anywhere}.status[data-error=true]{background:#fff0ef;color:#a0403d}.status:empty{display:none}.inline-status{font-size:12px;color:var(--accent);margin-top:8px;overflow-wrap:anywhere}.inline-status[data-error=true]{color:#a0403d}.footer{text-align:center;color:var(--muted);font:12px Georgia,serif;letter-spacing:1.2px;padding:25px;border-top:1px solid var(--line)}
+@media(max-width:760px){.top-inner{padding:12px 15px;gap:10px}.brand{font-size:18px;letter-spacing:0}.monogram{width:29px;height:29px}.nav{display:none}#portal-auth{max-width:52%}.mobile-nav{display:flex;border-top:1px solid #edf1f4;padding:0 15px;gap:17px;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:650}.mobile-nav a{padding:11px 0;white-space:nowrap}.mobile-nav a[aria-current]{color:var(--ink)}main{padding:23px 13px 35px}.heading{align-items:center;gap:8px;margin-bottom:14px}h1{font-size:23px;letter-spacing:-.8px}.heading .muted{font-size:12px}.heading .primary{padding:10px 13px}.back{margin-bottom:14px}.mission{padding:11px 13px;font-size:11px;gap:8px;margin-bottom:12px}.mission strong{font-size:12px}.mission-text{gap:4px 8px}.mission-progress{min-width:57px}.tabs{padding:8px;gap:3px}.tab{padding:10px 4px;font-size:13px;max-width:none}.tab span{margin-left:3px;font-size:10px}.toolbar{padding:10px 13px}.list-header{display:none}.post summary{grid-template-columns:62px minmax(0,1fr) minmax(35px,60px);gap:5px 9px;padding:13px 12px;min-height:78px}.category{grid-column:1;grid-row:1;padding:4px 2px;font-size:11px}.post-title{grid-column:2/4;grid-row:1;font-size:14px;line-height:1.5}.by{grid-column:1/3;grid-row:2;font-size:11px;align-self:end}.post-date{grid-column:2;grid-row:3;font-size:11px;align-self:end}.by{grid-column:2;grid-row:2}.reply-count{grid-column:3;grid-row:2/4;font-size:11px;align-self:center}.post-content{padding:17px 13px}.content-text,.comment-text{font-size:14px}.compose-inner{padding:15px}.comment-input{align-items:stretch}.comment-input button{font-size:12px;padding:8px 10px;white-space:normal;width:66px}.post{scroll-margin-top:112px}.content-photo{max-height:none}.post-title .attach{white-space:normal}.status{padding:9px 12px}.form-bottom button{font-size:13px}}
+@media(max-width:350px){.brand{font-size:15px}.monogram{width:26px;height:26px}.top-inner{padding:10px}.login,#portal-auth #authWidget{font-size:11px!important;padding:8px 10px!important}.mobile-nav{gap:9px;font-size:11px}.heading h1{font-size:20px}.tab{font-size:12px}.tab span{margin-left:2px}.mission-progress{min-width:45px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="monogram">RS</span>RYU SEOHA</a><nav class="nav" aria-label="메뉴"><a href="/">메인</a><a href="/sig.html">시그 리스트</a><a href="/playground.html">류플단 놀이터</a><a href="/board.html" aria-current="page">시청자 게시판</a></nav><div id="portal-auth"><a class="login" href="/auth.html?returnUrl=%2Fboard.html">로그인</a></div></div><nav class="mobile-nav" aria-label="모바일 메뉴"><a href="/">메인</a><a href="/sig.html">시그 리스트</a><a href="/playground.html">류플단 놀이터</a><a href="/board.html" aria-current="page">게시판</a></nav></header>
+<main>
+<a class="back" href="/">‹ 메인으로</a>
+<div class="heading"><div><h1>류플단 시청자 게시판</h1><p class="muted">우리 류플단의 소통 공간</p></div><button class="primary" type="button" id="write" disabled>✎ 글쓰기</button></div>
+<div class="mission" aria-label="오늘의 게시판 미션"><div class="mission-text"><strong>🌰 오늘의 게시판 미션</strong><span>하루 글 3개 작성 시 100개 지급</span></div><div class="mission-progress"><strong id="mission-count">확인 중</strong><div class="progress" role="progressbar" aria-label="글쓰기 미션 진행률" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="mission-progress"><i id="mission-fill"></i></div></div></div>
+<div id="board-status" class="status" role="status" aria-live="polite"></div>
+<section class="compose" id="compose" hidden>
+<form class="compose-inner" id="board-form">
+<div class="compose-heading"><h2>게시글 작성</h2><button class="secondary" id="close-compose" type="button">닫기</button></div>
+<label class="field">게시판<select id="board-category"><option value="자유">자유</option><option value="출첵방">출첵방</option><option value="건의사항">건의사항</option></select></label>
+<label class="field">제목<input id="board-title" maxlength="75" placeholder="게시글 제목" required></label>
+<label class="field">내용<textarea id="board-content" maxlength="1000" placeholder="내용을 입력해주세요." required></textarea></label>
+<label class="field">사진 첨부 (선택)<input id="board-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><span>사진 1장 · 최대 3MB</span></label>
+<label class="field">SOOP 영상 링크 (선택)<input id="board-soop" maxlength="500" placeholder="https://..."></label>
+<div class="form-bottom"><button class="primary" id="board-submit" type="submit">등록하기</button></div>
+</form>
+</section>
+<section class="board" aria-label="전체 게시글">
+<div class="tabs" aria-label="게시판 분류">
+<button class="tab" type="button" data-category="전체" aria-pressed="true">전체<span id="count-all"></span></button>
+<button class="tab" type="button" data-category="자유" aria-pressed="false">자유<span id="count-free"></span></button>
+<button class="tab" type="button" data-category="출첵방" aria-pressed="false">출첵방<span id="count-check"></span></button>
+<button class="tab" type="button" data-category="건의사항" aria-pressed="false">건의사항<span id="count-suggest"></span></button>
+</div>
+<div class="toolbar"><span id="total-count" class="count">게시글 불러오는 중</span><div class="actions"><button class="secondary" type="button" id="board-refresh">↻ 새로고침</button></div></div>
+<div class="list-header" aria-hidden="true"><span>게시판</span><span>제목</span><span>작성자</span><span>작성일</span><span>댓글</span></div>
+<div id="board-list" aria-live="polite"><div class="notice">게시글을 불러오는 중입니다.</div></div>
+</section>
+</main>
+<footer class="footer">RYU SEOHA · RYUFLDAN</footer>
+<script src="/auth-widget.js" defer></script>
+<script>
+(() => {
+'use strict';
+const $ = id=>document.getElementById(id);
+const cats=['자유','출첵방','건의사항'];
+const categoryPrefix=c=>'['+c+'] ';
+function classify(raw){
+ const title=String(raw??'');
+ // Existing posts without a category prefix remain in 자유.
+ const m=title.match(/^\[(출첵방|건의사항|자유)\]\s+/);
+ return m?{category:m[1],title:title.slice(m[0].length)}:{category:'자유',title};
+}
+const params=new URLSearchParams(location.search);
+const wanted=params.get('post');
+const validUUID=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+let selected=cats.includes(params.get('category'))?params.get('category'):'전체';
+let initialPost=validUUID(wanted)?wanted:null;
+if(initialPost)selected='전체';
+let member=false,busy=false,pendingPost=null,posts=[],loaded=false,refreshError=false,guest=false;
+const list=$('board-list');
+const openIds=new Set();
+function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function status(text,error=false,target=$('board-status')){
+ target.textContent=text||'';target.dataset.error=String(error);
+}
+function notice(text,login=false){const n=el('div',text,'notice');if(login){n.append(el('br'));const a=el('a','SOOP 로그인','primary');a.href='/auth.html?returnUrl='+encodeURIComponent(location.pathname+location.search);n.append(a)}return n}
+function showCompose(){
+ if(!member||busy)return;
+ $('compose').hidden=false;
+ if(!pendingPost)$('board-category').value=selected==='전체'?'자유':selected;
+ updateTitleLimit();$('board-title').focus({preventScroll:true});$('compose').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function updateTitleLimit(){$('board-title').maxLength=80-categoryPrefix($('board-category').value).length}
+function updateButtons(){
+ $('write').disabled=busy||!member;
+ $('board-refresh').disabled=busy;
+ $('close-compose').disabled=busy;
+ $('board-submit').disabled=busy||!member;
+ $('board-submit').textContent=busy?'처리 중…':pendingPost?'이전 등록 요청 확인':'등록하기';
+ for(const id of ['board-title','board-content','board-image','board-soop','board-category'])$(id).disabled=busy||!member||!!pendingPost;
+ list.querySelectorAll('button,textarea').forEach(n=>n.disabled=busy||!member);
+}
+function lock(v){busy=v;updateButtons()}
+function date(v,short=false){const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';return new Intl.DateTimeFormat('ko-KR',short?{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}:{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d)}
+function videoURL(value){
+ try{const u=new URL(value);const h=u.hostname.toLowerCase();if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(h==='sooplive.com'||h.endsWith('.sooplive.com')||h==='sooplive.co.kr'||h.endsWith('.sooplive.co.kr')))return u.href}catch{}
+ return '';
+}
+function imageURL(value){
+ try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname.startsWith('/storage/v1/object/public/board-images/'))return u.href}catch{}
+ return '';
+}
+async function request(mode,body){
+ const r=await fetch('/api/acorn/games',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,board_mode:mode})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||d.success!==true){const e=Error(d.error||'게시판 서버 오류 ('+r.status+')');e.status=r.status;throw e}
+ return d;
+}
+const api=body=>request('board',body);
+async function uploadImage(file){
+ if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type))throw Error('JPG, PNG, WEBP, GIF 사진만 가능합니다.');
+ if(file.size>3*1024*1024)throw Error('사진은 3MB 이하만 가능합니다.');
+ const dataURL=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('사진 읽기 실패'));reader.readAsDataURL(file)});
+ const d=await request('board-upload',{mime:file.type,data_url:dataURL});
+ if(!imageURL(d.url))throw Error('사진 저장 주소 확인 필요');
+ return d.url;
+}
+function refreshMission(m){
+ const count=Number(m?.count);
+ const good=Number.isSafeInteger(count)&&count>=0;
+ const complete=m?.rewarded===true;
+ const progress=complete?3:good?Math.min(3,count):0;
+ $('mission-count').textContent=complete?'완료 ✓':good?progress+' / 3':'확인 필요';
+ $('mission-fill').style.width=(progress/3*100)+'%';
+ $('mission-progress').setAttribute('aria-valuenow',String(progress));
+}
+function selectCategory(cat){
+ selected=cat;initialPost=null;
+ for(const tab of document.querySelectorAll('.tab'))tab.setAttribute('aria-pressed',String(tab.dataset.category===selected));
+ render();
+}
+function render(){
+ for(const tab of document.querySelectorAll('.tab'))tab.setAttribute('aria-pressed',String(tab.dataset.category===selected));
+ const groups={'자유':0,'출첵방':0,'건의사항':0};
+ for(const p of posts)groups[classify(p.title).category]++;
+ $('count-all').textContent=loaded?posts.length:'';
+ $('count-free').textContent=loaded?groups['자유']:'';
+ $('count-check').textContent=loaded?groups['출첵방']:'';
+ $('count-suggest').textContent=loaded?groups['건의사항']:'';
+ const filtered=selected==='전체'?posts:posts.filter(p=>classify(p.title).category===selected);
+ $('total-count').textContent=loaded?(selected==='전체'?'전체 글 ':' '+selected+' ')+filtered.length+'개':guest?'로그인 필요':refreshError?'조회 실패':'게시글 불러오는 중';
+ list.replaceChildren();
+ if(guest){list.append(notice('로그인 후 모든 게시글을 확인할 수 있어요.',true));return}
+ if(!loaded){list.append(notice(refreshError?'게시글을 불러오지 못했어요. 새로고침해주세요.':'게시글을 불러오는 중입니다.'));return}
+ if(!filtered.length){list.append(notice('아직 게시글이 없어요. 첫 글을 작성해보세요!'));return}
+ for(const p of filtered){
+  const meta=classify(p.title),card=el('details',null,'post');
+  const id=String(p.id);if(validUUID(id))card.id='post-'+id;
+  if(openIds.has(id)||initialPost===id)card.open=true;
+  const sum=el('summary'),cat=el('span',meta.category,'category');cat.dataset.category=meta.category;
+  const title=el('span',meta.title||'제목 없음','post-title');
+  if(imageURL(p.image_url)||videoURL(p.soop_url)){title.append(el('span',imageURL(p.image_url)?'📷':'🎬','attach'))}
+  const by=el('span',p.nickname||'회원','by'),dt=el('span',date(p.created_at,true),'post-date'),reply=el('span','댓글 '+Number(p.comment_count||0),'reply-count');
+  sum.append(cat,title,by,dt,reply);card.append(sum);
+  const content=el('div',null,'post-content');
+  content.append(el('p',p.content??'','content-text'));
+  const image=imageURL(p.image_url);
+  if(image){const img=el('img',null,'content-photo');img.src=image;img.alt='게시글 첨부 사진';img.loading='lazy';img.referrerPolicy='no-referrer';content.append(img)}
+  const video=videoURL(p.soop_url);
+  if(video){const a=el('a','▶ SOOP 영상 보기','video-link');a.href=video;a.target='_blank';a.rel='noopener noreferrer';content.append(a)}
+  const message=el('p',null,'inline-status');message.setAttribute('role','status');
+  if(p.can_delete){const tools=el('div',null,'post-tools');const del=el('button','글 삭제','danger');del.type='button';del.onclick=()=>{if(confirm('게시글을 삭제할까요?'))mutate({action:'delete_post',id:p.id},'게시글이 삭제되었어요.',message)};tools.append(del);content.append(tools)}
+  const comments=el('section',null,'comments');comments.append(el('h3','댓글 '+Number(p.comment_count||0)+'개'));
+  for(const c of Array.isArray(p.comments)?p.comments:[]){
+   const item=el('div',null,'comment'),bar=el('div',null,'comment-meta');
+   bar.append(el('span',(c.nickname||'회원')+' · '+date(c.created_at)));
+   if(c.can_delete){const del=el('button','삭제','danger');del.type='button';del.onclick=()=>{if(confirm('댓글을 삭제할까요?'))mutate({action:'delete_comment',id:c.id},'댓글이 삭제되었어요.',message)};bar.append(del)}
+   item.append(bar,el('p',c.content??'','comment-text'));comments.append(item);
+  }
+  const f=el('form',null,'comment-input'),input=el('textarea');input.maxLength=300;input.required=true;input.placeholder='댓글을 입력해주세요.';input.setAttribute('aria-label','댓글 내용');
+  const submit=el('button','댓글 작성','primary');submit.type='submit';
+  let pendingComment=null;
+  f.onsubmit=e=>{e.preventDefault();const value=input.value.trim();if(!value){status('댓글 내용을 입력해주세요.',true,message);return}
+   if(!pendingComment||pendingComment.content!==value)pendingComment={action:'comment',id:crypto.randomUUID(),post_id:p.id,content:value};
+   mutate(pendingComment,'댓글이 등록되었어요.',message);
+  };
+  f.append(input,submit);comments.append(f,message);
+  content.append(comments);card.append(content);
+  card.addEventListener('toggle',()=>{if(card.open)openIds.add(id);else openIds.delete(id)});
+  list.append(card);
+ }
+ updateButtons();
+ if(initialPost){
+  const target=document.getElementById('post-'+initialPost);
+  if(target){openIds.add(initialPost);requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))}
+  else status('선택한 게시글을 찾을 수 없어요. 삭제되었거나 조회 범위를 벗어난 글일 수 있습니다.',true);
+  initialPost=null;
+ }
+}
+async function load(){
+ const d=await api({action:'list'});
+ if(!Array.isArray(d.posts)||typeof d.user_id!=='string')throw Error('게시판 API 연결 오류');
+ member=true;guest=false;loaded=true;refreshError=false;
+ // No client-side slice, pagination cap or title truncation.
+ posts=d.posts.slice().sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+ refreshMission(d.mission);render();
+ return posts;
+}
+async function refresh(){
+ if(busy)return;
+ lock(true);
+ status('');
+ try{await load()}
+ catch(e){
+  refreshError=true;
+  if(e.status===401){member=false;guest=true;loaded=false;posts=[];$('mission-count').textContent='로그인';$('mission-fill').style.width='0%'}
+  render();status(e.message,true);
+ }finally{lock(false)}
+}
+async function mutate(body,successText,target){
+ if(busy||!member)return;
+ lock(true);status('처리 중…',false,target);
+ try{
+  await api(body);
+  status(successText);
+  status(successText,false,target);
+  try{await load()}catch{status(successText+' 새로고침해서 확인해주세요.')}
+ }catch(e){status(e.message,true,target)}
+ finally{lock(false)}
+}
+$('board-form').onsubmit=async e=>{
+ e.preventDefault();if(busy||!member)return;
+ const category=$('board-category').value;
+ const title=$('board-title').value.trim(),content=$('board-content').value.trim();
+ const raw=$('board-soop').value.trim(),soop=raw?videoURL(raw):'';
+ const prefix=categoryPrefix(category),fullTitle=prefix+title,file=$('board-image').files[0];
+ if(!cats.includes(category)||!title||!content||fullTitle.length>80||content.length>1000){status('제목과 내용을 확인해주세요.',true);return}
+ if(raw&&!soop){status('올바른 SOOP 영상 링크를 입력해주세요.',true);return}
+ lock(true);status('게시글 등록 중…');
+ try{
+  if(!pendingPost){
+   let image='';
+   if(file){status('사진 업로드 중…');image=await uploadImage(file)}
+   pendingPost={action:'create',id:crypto.randomUUID(),title:fullTitle,content,image_url:image,soop_url:soop};
+  }
+  const registered=pendingPost.id;
+  await api(pendingPost);pendingPost=null;$('board-form').reset();$('compose').hidden=true;
+  selected='전체';initialPost=registered;openIds.add(registered);
+  status('게시글이 등록되었어요!');
+  try{await load()}catch{status('등록 완료! 목록을 새로고침해주세요.')}
+ }catch(e){
+  if(pendingPost){try{const result=await load();
+   if(result.some(p=>p.id===pendingPost.id)){pendingPost=null;$('board-form').reset();$('compose').hidden=true;status('게시글이 등록되었어요!');return}
+  }catch{}}
+  status(e.message+(pendingPost?' · 다시 누르면 이전 등록 요청을 확인합니다.':''),true);
+ }finally{lock(false)}
+};
+$('board-category').onchange=updateTitleLimit;
+$('write').onclick=showCompose;
+$('close-compose').onclick=()=>{$('compose').hidden=true};
+$('board-refresh').onclick=refresh;
+for(const tab of document.querySelectorAll('.tab'))tab.onclick=()=>selectCategory(tab.dataset.category);
+document.addEventListener('DOMContentLoaded',()=>{
+ const a=$('authWidget');if(a)$('portal-auth').replaceChildren(a);
+});
+updateTitleLimit();updateButtons();refresh();
+})();
+</script>
+</body>
+</html>
