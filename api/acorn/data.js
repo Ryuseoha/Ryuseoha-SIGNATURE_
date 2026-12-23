@@ -93,6 +93,9 @@ module.exports = async (req, res) => {
   // Authenticated fan-community presence; does not use the admin password.
   const mode = req.query?.mode ??
     new URL(req.url || '/', 'https://ryuseoha-signature.vercel.app').searchParams.get('mode');
+  if (mode === 'notifications' || mode === 'push-dispatch') {
+    return await require('./_notifications.js').handle(req, res, db, mode);
+  }
   if (mode === 'presence') {
     const fail = (n, error) => res.status(n).json({ success: false, error });
     if (req.method !== 'POST') return fail(405, '지원하지 않는 요청');
