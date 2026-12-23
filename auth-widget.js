@@ -435,3 +435,127 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+// SOOP VOD: open the official embed player within the current page.
+// Works for homepage cards, Excel archive and dynamically rendered board links.
+(function(){
+  if(window.__ryuVodPlayer)return;
+  window.__ryuVodPlayer=true;
+  if(/^\/(?:admin-|auth(?:\.html|\/|$)|invite-login|chat-test)/i.test(location.pathname))return;
+  const allowedHosts=new Set(['vod.sooplive.com','vod.sooplive.co.kr']);
+  function getVod(href){
+    try{
+      const u=new URL(href,location.href);
+      if(u.protocol!=='https:'||u.username||u.password||u.port||!allowedHosts.has(u.hostname))return null;
+      const m=u.pathname.match(/^\/player\/(\d{1,20})(?:\/(catch|embed))?\/?$/i);
+      if(!m)return null;
+      const isCatch=m[2]?.toLowerCase()==='catch'||u.searchParams.get('type')==='catch';
+      const embed=new URL('https://vod.sooplive.com/player/'+m[1]+'/embed');
+      embed.searchParams.set('showChat','false');
+      embed.searchParams.set('autoPlay','true');
+      embed.searchParams.set('mutePlay','false');
+      if(isCatch)embed.searchParams.set('type','catch');
+      // Keep the original public link for an unavailable/private video.
+      const original=new URL('https://vod.sooplive.com/player/'+m[1]+(isCatch?'/catch':''));
+      if(/^\d+$/.test(u.searchParams.get('start')||''))original.searchParams.set('start',u.searchParams.get('start'));
+      return {embed:embed.href,original:original.href,isCatch};
+    }catch{return null}
+  }
+  function node(tag,cls,txt){
+    const n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(txt!==undefined)n.textContent=txt;
+    return n;
+  }
+  const style=node('style');
+  style.textContent=`
+    .ryu-vod-dialog{box-sizing:border-box;width:min(940px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);background:#fff;color:#223344;border:1px solid #dbe3ea;border-radius:15px;padding:0;overflow:auto;position:fixed;inset:0;margin:auto;z-index:12000;box-shadow:0 18px 65px #0007;font:500 13px/1.5 system-ui,sans-serif}
+    .ryu-vod-dialog[open]{display:block}
+    .ryu-vod-dialog:not([open]){display:none}
+    .ryu-vod-dialog::backdrop{background:#14202cd9;backdrop-filter:blur(5px)}
+    .ryu-vod-dialog[data-catch="true"]{width:min(430px,calc(100vw - 24px))}
+    .ryu-vod-head{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;gap:10px;min-height:54px}
+    .ryu-vod-head>div{min-width:0;flex:1}
+    .ryu-vod-title{font-weight:750;font-size:15px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ryu-vod-platform{color:#647b8d;font-size:10px;letter-spacing:.07em;font-weight:650;margin:0 0 2px}
+    .ryu-vod-close{width:35px;height:35px;flex:none;display:grid;place-items:center;border:1px solid #dbe3ea;background:#f3f6f8;color:#223344;border-radius:9px;font:400 25px/1 system-ui,sans-serif;cursor:pointer}
+    .ryu-vod-stage{aspect-ratio:16/9;max-height:calc(100dvh - 145px);width:100%;background:#10161b;position:relative;min-height:100px;overflow:hidden}
+    .ryu-vod-dialog[data-catch="true"] .ryu-vod-stage{aspect-ratio:9/16;max-height:calc(100dvh - 145px)}
+    .ryu-vod-stage iframe{display:block;border:0;position:absolute;inset:0;width:100%;height:100%;background:#10161b}
+    .ryu-vod-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;flex-wrap:wrap}
+    .ryu-vod-note{font-size:11px;color:#647b8d;line-height:1.5;margin:0;flex:1;min-width:130px}
+    .ryu-vod-external{white-space:nowrap;background:#eaf0f5;border:1px solid #dbe3ea;padding:7px 10px;border-radius:7px;color:#405e77;text-decoration:none;font-size:12px;font-weight:700}
+    .ryu-vod-close:focus-visible,.ryu-vod-external:focus-visible{outline:2px solid #526b88;outline-offset:2px}
+    @media(max-width:460px){.ryu-vod-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);border-radius:12px}.ryu-vod-head{padding:9px 10px}.ryu-vod-title{font-size:13px}.ryu-vod-foot{padding:9px 10px}.ryu-vod-note{font-size:10px}}
+  `;
+  document.head.append(style);
+  let dialog,stage,title,external,closeButton,trigger=null,previousOverflow='';
+  function clearPlayer(){
+    if(stage)stage.replaceChildren();
+    document.body.style.overflow=previousOverflow;
+    if(trigger?.isConnected)trigger.focus({preventScroll:true});
+    trigger=null;
+  }
+  function closePlayer(){
+    if(!dialog?.open)return;
+    // Removing the iframe immediately stops playback and sound.
+    stage.replaceChildren();
+    dialog.close();
+  }
+  function init(){
+    if(dialog)return true;
+    dialog=node('dialog','ryu-vod-dialog');
+    // Older browsers without native modal support continue opening SOOP links.
+    if(typeof dialog.showModal!=='function'){dialog=null;return false;}
+    dialog.setAttribute('aria-labelledby','ryuVodTitle');
+    const head=node('header','ryu-vod-head'),copy=node('div');
+    title=node('h2','ryu-vod-title','SOOP 영상');title.id='ryuVodTitle';
+    copy.append(node('p','ryu-vod-platform','SOOP VOD'),title);
+    closeButton=node('button','ryu-vod-close','×');closeButton.type='button';
+    closeButton.setAttribute('aria-label','영상 닫기');
+    closeButton.addEventListener('click',closePlayer);
+    head.append(copy,closeButton);
+    stage=node('div','ryu-vod-stage');
+    const foot=node('footer','ryu-vod-foot');
+    const note=node('p','ryu-vod-note','재생이 안 되는 영상은 SOOP에서 열어주세요.');
+    external=node('a','ryu-vod-external','SOOP에서 열기 ↗');
+    external.target='_blank';external.rel='noopener noreferrer';
+    foot.append(note,external);
+    dialog.append(head,stage,foot);document.body.append(dialog);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();closePlayer()});
+    dialog.addEventListener('close',clearPlayer);
+    dialog.addEventListener('click',e=>{if(e.target===dialog){
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePlayer();
+    }});
+    return true;
+  }
+  function openPlayer(vod,anchor){
+    if(!init())return false;
+    if(dialog.open)return false;
+    const name=(anchor.getAttribute('aria-label')||anchor.textContent||'SOOP 영상').replace(/\s+/g,' ').trim().slice(0,150);
+    title.textContent=name||'SOOP 영상';external.href=vod.original;
+    dialog.dataset.catch=String(vod.isCatch);
+    const frame=node('iframe');
+    frame.title=name||'SOOP VOD 플레이어';
+    frame.src=vod.embed;
+    frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
+    frame.setAttribute('allowfullscreen','');
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    trigger=anchor;previousOverflow=document.body.style.overflow;
+    try{dialog.showModal();}
+    catch{trigger=null;stage.replaceChildren();return false;}
+    document.body.style.overflow='hidden';
+    stage.replaceChildren(frame);
+    closeButton.focus({preventScroll:true});
+    return true;
+  }
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    const a=e.target instanceof Element?e.target.closest('a[href]'):null;
+    if(!a||a.classList.contains('ryu-vod-external')||a.hasAttribute('download'))return;
+    const vod=getVod(a.getAttribute('href'));
+    if(!vod)return;
+    if(openPlayer(vod,a))e.preventDefault();
+  });
+})();
