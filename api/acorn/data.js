@@ -90,6 +90,50 @@ module.exports = async (req, res) => {
     return r.status === 204 ? null : r.json();
   };
 
+  // Authenticated fan-community presence; does not use the admin password.
+  const mode = req.query?.mode ??
+    new URL(req.url || '/', 'https://ryuseoha-signature.vercel.app').searchParams.get('mode');
+  if (mode === 'presence') {
+    const fail = (n, error) => res.status(n).json({ success: false, error });
+    if (req.method !== 'POST') return fail(405, '지원하지 않는 요청');
+    if (req.headers.origin !== 'https://ryuseoha-signature.vercel.app')
+      return fail(403, '접근 거부');
+    if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || ''))
+      return fail(415, 'JSON 요청 필요');
+    const secret = process.env.SOOP_CLIENT_SECRET;
+    if (!secret) return fail(503, '서버 설정 필요');
+    let user;
+    try {
+      const cookie = (req.headers.cookie || '')
+        .match(/(?:^|;\s*)__Host-acorn_session=([^;]+)/)?.[1];
+      const parts = cookie?.split('.') || [];
+      if (parts.length !== 2) throw Error();
+      const [payload, signature] = parts;
+      const expected = crypto.createHmac('sha256', secret)
+        .update('acorn-session-v1:' + payload).digest('base64url');
+      const a = Buffer.from(signature), b = Buffer.from(expected);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw Error();
+      const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      if (typeof session.user_id !== 'string' ||
+          !/^[A-Za-z0-9_-]{1,64}$/.test(session.user_id) ||
+          !Number.isSafeInteger(session.exp) || session.exp <= Date.now()/1000)
+        throw Error();
+      user = session.user_id;
+    } catch {
+      return fail(401, '로그인이 필요합니다.');
+    }
+    try {
+      const result = await db('rpc/acorn_touch_presence_v1', {
+        method: 'POST',
+        body: JSON.stringify({ p_user: user })
+      });
+      if (!result?.success) return fail(401, '회원 정보 확인 필요');
+      return res.status(200).json(result);
+    } catch {
+      return fail(503, '접속 정보 조회 실패');
+    }
+  }
+
   const validId = x =>
     typeof x === 'string' &&
     /^[1-9][0-9]{0,18}$/.test(x) &&
