@@ -224,6 +224,29 @@ a:focus-visible,button:focus-visible{outline:2px solid #526b88;outline-offset:3p
 
 #excel-records{scroll-margin-top:120px}
 @media(min-width:651px) and (max-width:1000px){#excel-records .excelrecord-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* 승부예측 게시판: 메인에는 최대 다섯 건만 표시 */
+.pred-preview{background:#fff;border:1px solid #dbe3ea;border-radius:12px;box-shadow:0 7px 25px #273c5010;padding:16px 17px;min-width:0}
+.pred-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}
+.pred-head h2{margin:0;font-size:18px;color:#253747;letter-spacing:-.04em}
+.pred-head .community-all{white-space:nowrap}
+.pred-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pred-card{display:flex;flex-direction:column;gap:9px;border:1px solid #dce4eb;background:#f9fbfc;border-radius:10px;padding:12px;min-width:0;color:inherit;text-decoration:none}
+.pred-card:hover{border-color:#9fb2c1;background:#f3f7fa}
+.pred-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pred-title{font-size:15px;line-height:1.5;font-weight:750;min-width:0;overflow-wrap:anywhere}
+.pred-badge{font-size:11px;font-weight:700;white-space:nowrap;background:#e9edf0;color:#6c7985;border-radius:5px;padding:4px 7px}
+.pred-badge[data-status=open]{background:#e5f2e9;color:#367146}
+.pred-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pred-option{display:flex;flex-direction:column;gap:2px;background:#eaf1f8;color:#3c5873;border-radius:7px;padding:8px;overflow-wrap:anywhere;font-size:12px}
+.pred-option.b{background:#f7ebee;color:#9a5364}
+.pred-option strong{font-size:13px}
+.pred-option small{font-size:11px}
+.pred-bar{display:flex;height:6px;border-radius:6px;background:#e4e9ed;overflow:hidden}
+.pred-bar span:first-child{background:#6988a7}.pred-bar span:last-child{background:#c98597}
+.pred-footer{display:flex;justify-content:space-between;gap:8px;color:#607489;font-size:11px}
+.pred-message{margin:0;color:#677984;font-size:14px;grid-column:1/-1;padding:10px 0}
+@media(max-width:720px){.pred-preview{padding:14px 12px}.pred-head h2{font-size:16px}.pred-list{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head><body>
 <header class="top"><a class="brand" href="/"><span class="monogram">RS</span>RYU SEOHA</a><nav class="nav" aria-label="메뉴"><a href="/sig.html">시그 리스트</a><a href="/excel.html">공약·엑셀</a><a href="excel-record.html">엑셀 기록</a><a href="/playground.html">류플단 놀이터</a><a href="/playground.html#rank-today">명예의 전당</a><a href="/board.html">시청자 게시판</a></nav><div id="portal-auth"><a class="login" href="/auth.html?returnUrl=%2F">로그인</a></div></header>
@@ -244,6 +267,10 @@ a:focus-visible,button:focus-visible{outline:2px solid #526b88;outline-offset:3p
  <section class="panel live-panel" id="live-panel" data-state="unknown" aria-labelledby="live-heading"><div class="panel-title"><span id="live-heading">● 실시간 방송</span><a class="small-link" href="https://www.sooplive.com/station/smkim82372">SOOP 방송국 ↗</a></div><div class="live-body" role="status" aria-live="polite"><div class="live-status"><span class="live-badge" id="live-badge"><span class="live-indicator" aria-hidden="true"></span><span id="live-label">확인 중</span></span><span class="live-description" id="live-description">방송 상태를 확인하고 있어요.</span></div><p id="live-title" class="live-title" hidden></p></div><div class="live-player" id="live-player" hidden></div><a id="live-link" class="live-link" href="https://www.sooplive.com/station/smkim82372">방송국 바로가기 ↗</a></section>
  <div class="panel wallet"><div class="panel-title"><span>🌰 나의 도토리</span><a class="small-link" href="/playground.html">내 도토리 ›</a></div><p>로그인 후 보유 도토리를 확인할 수 있어요.</p></div>
 </div>
+<section class="pred-preview" id="prediction-preview" aria-labelledby="prediction-title">
+<div class="pred-head"><h2 id="prediction-title">🔮 승부예측 게시판</h2><a class="community-all" href="/playground.html#community-pred">전체보기 ›</a></div>
+<div class="pred-list" id="prediction-list" aria-live="polite"><p class="pred-message">승부예측 불러오는 중…</p></div>
+</section>
 <section class="community" id="community" aria-labelledby="community-title"><div class="community-head"><div><h2 id="community-title">시청자 커뮤니티 게시판</h2><span class="community-note" id="home-board-count">최근 게시글</span></div><a class="community-all" href="/board.html">전체보기 ›</a></div><div class="home-board-tabs" id="home-board-tabs" aria-label="게시판 분류"><button type="button" data-category="전체" aria-pressed="true">전체</button><button type="button" data-category="자유" aria-pressed="false">자유</button><button type="button" data-category="출첵방" aria-pressed="false">출첵방</button><button type="button" data-category="건의사항" aria-pressed="false">건의사항</button></div><div class="community-list" id="recent-posts" aria-live="polite"><p class="feed-message">게시글을 불러오는 중입니다.</p></div></section>
 <section id="excel-records" aria-labelledby="excel-records-title">
 <div class="headline"><h2 id="excel-records-title">류서하 엑셀 기록</h2><a class="small-link" href="excel-record.html">전체 52개 보기 ›</a></div>
@@ -450,4 +477,52 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('pageshow',refreshLive);
 })();
 </script>
-<script>document.querySelectorAll('.excelrecord-thumb img').forEach(img=>{const mark=()=>img.classList.add('excelrecord-failed');img.addEventListener('error',mark);if(img.complete&&!img.naturalWidth)mark()});</script></body></html>
+<script>document.querySelectorAll('.excelrecord-thumb img').forEach(img=>{const mark=()=>img.classList.add('excelrecord-failed');img.addEventListener('error',mark);if(img.complete&&!img.naturalWidth)mark()});</script><script>
+(function(){
+ const list=document.getElementById('prediction-list');
+ if(!list)return;
+ const fmt=n=>n.toLocaleString('ko-KR'),full='/playground.html#community-pred';
+ const node=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=t;return e};
+ const amount=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0?n:0;};
+ let busy=false,loaded=false;
+ function message(t,login){const p=node('p','pred-message',t);if(login){const a=node('a','small-link',' 로그인 ›');a.href='/auth.html?returnUrl=%2F';p.append(a);}list.replaceChildren(p);}
+ function card(p,enabled){
+  const a=node('a','pred-card');a.href=full;
+  const top=node('div','pred-card-top'),title=node('strong','pred-title',String(p.title||'제목 없음'));
+  const status=String(p.status||''),labels={open:enabled===false?'참여 중지':'참여 중',closed:'마감',settled:'정산 완료',cancelled:'취소·환불'};
+  const badge=node('span','pred-badge',labels[status]||'확인 필요');badge.dataset.status=status==='open'&&enabled===false?'paused':status;
+  top.append(title,badge);
+  const av=amount(p.total_a),bv=amount(p.total_b),sum=av+bv;
+  const options=node('div','pred-options');
+  for(const [choice,label,n] of [['A',p.a,av],['B',p.b,bv]]){
+   const opt=node('div','pred-option'+(choice==='B'?' b':''));
+   opt.append(node('strong','',choice+' · '+String(label??'')),node('small','',fmt(n)+'개'));
+   options.append(opt);
+  }
+  const bar=node('div','pred-bar');bar.setAttribute('aria-hidden','true');
+  const left=node('span'),right=node('span');left.style.width=(sum>0?av/sum*100:0)+'%';right.style.width=(sum>0?bv/sum*100:0)+'%';bar.append(left,right);
+  const footer=node('div','pred-footer');footer.append(node('span','','총 참여 '+fmt(sum)+'개'),node('strong','',p.winner&&['A','B'].includes(p.winner)?'결과: '+p.winner:status==='open'&&enabled!==false?'참여하기 ›':'상세보기 ›'));
+  a.append(top,options,bar,footer);return a;
+ }
+ async function load(){
+  if(busy||document.hidden)return;busy=true;
+  try{
+   const r=await fetch('/api/acorn/games',{cache:'no-store',credentials:'same-origin'});
+   if(r.status===401){loaded=false;message('로그인 후 승부예측 게시물을 확인할 수 있어요.',true);return;}
+   if(!r.ok)throw Error('state');
+   const d=await r.json();if(!Array.isArray(d.posts))throw Error('posts');
+   // Backend returns active items first. Keep newest first within active/history groups.
+   const rows=d.posts.filter(p=>p&&typeof p==='object').map((p,i)=>({p,i})).sort((x,y)=>{
+    const pri=p=>p.status==='open'?0:p.status==='closed'?1:2;
+    return pri(x.p)-pri(y.p)||x.i-y.i;
+   }).slice(0,5).map(x=>x.p);
+   if(rows.length)list.replaceChildren(...rows.map(p=>card(p,d.prediction_enabled)));
+   else message('아직 승부예측 게시물이 없어요.');
+   loaded=true;
+  }catch{if(!loaded)message('승부예측을 불러오지 못했어요. 전체보기에서 확인해주세요.');}
+  finally{busy=false;}
+ }
+ load();setInterval(load,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+})();
+</script>
+</body></html>
