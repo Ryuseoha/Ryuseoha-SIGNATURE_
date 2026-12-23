@@ -169,6 +169,11 @@ module.exports = async (req,res) => {
 
   const mode = b.board_mode || queryMode;
 
+  // 무료 1:1 오목·윷놀이. 기존 룰과 도토리 기능에는 영향 없음.
+  if(mode==='multiplayer'){
+   return await require('./_multiplayer.js')({req,res,user,url,key,b,fail});
+  }
+
   // 시청자 게시판 사진 업로드
 
   if(mode==='board-upload'){
