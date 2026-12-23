@@ -84,10 +84,21 @@ module.exports = async (req, res) => {
 
       const error = new Error('DB 요청 실패');
       error.dbMessage = detail?.message;
+      // Log only the table/RPC name, HTTP status and sanitized database code.
+      // Do not log query strings, bodies, cookies, subscription keys or tokens.
+      if (mode === 'notifications' || mode === 'push-dispatch') {
+        const code = typeof detail?.code === 'string' && /^[A-Z0-9_]{1,20}$/.test(detail.code)
+          ? detail.code : 'unknown';
+        console.error('[notification-db]', path.split('?')[0], r.status, code);
+      }
       throw error;
     }
 
-    return r.status === 204 ? null : r.json();
+    // PostgREST may return 201 Created with an empty body for a successful
+    // INSERT/UPSERT with Prefer: return=minimal (not only 204 No Content).
+    if (r.status === 204 || r.status === 205) return null;
+    const responseText = await r.text();
+    return responseText.trim() ? JSON.parse(responseText) : null;
   };
 
   // Authenticated fan-community presence; does not use the admin password.
