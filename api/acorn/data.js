@@ -1,7 +1,56 @@
 const crypto = require('crypto');
 
+// Public live-status lookup. No Supabase or SOOP credentials are sent.
+const LIVE_STATION='smkim82372';
+const LIVE_URL='https://chapi.sooplive.com/api/'+LIVE_STATION+'/station';
+let liveCache=null, livePending=null;
+async function lookupLive(){
+  if(liveCache && Date.now()-liveCache.at<12000)return liveCache.result;
+  if(livePending)return livePending;
+  livePending=(async()=>{
+    const r=await fetch(LIVE_URL,{
+      headers:{Accept:'application/json'},
+      redirect:'error',
+      cache:'no-store',
+      signal:AbortSignal.timeout(6500)
+    });
+    if(!r.ok)throw Error('SOOP status unavailable');
+    const d=await r.json();
+    if(!d || d.station?.user_id!==LIVE_STATION || !Object.hasOwn(d,'broad'))
+      throw Error('SOOP status response changed');
+    let result;
+    if(d.broad===null){
+      result={status:'offline'};
+    }else if(typeof d.broad==='object' && !Array.isArray(d.broad) && Object.keys(d.broad).length){
+      const b=d.broad;
+      const number=String(b.broad_no??b.broadNo??'');
+      const title=b.broad_title??b.broadTitle;
+      result={status:'live',broad_no:/^[1-9][0-9]{0,19}$/.test(number)?number:'',title:typeof title==='string'?title.slice(0,200):''};
+    }else{
+      throw Error('SOOP broadcast response changed');
+    }
+    liveCache={at:Date.now(),result};
+    return result;
+  })();
+  try{return await livePending}
+  finally{livePending=null}
+}
+
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+
+  // Keep the new read-only mode separate from existing ranking/admin operations.
+  if(req.method==='GET' && (req.query?.mode==='live' ||
+      (!req.query && new URL(req.url||'/', 'https://ryuseoha-signature.vercel.app').searchParams.get('mode')==='live'))){
+    try{
+      const result=await lookupLive();
+      res.setHeader('Cache-Control','public, max-age=0, s-maxage=12');
+      return res.status(200).json(result);
+    }catch{
+      return res.status(503).json({status:'unknown'});
+    }
+  }
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
