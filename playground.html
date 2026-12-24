@@ -222,6 +222,7 @@
  <details id="pred-new">
  <summary>＋ 승부예측 게시물 작성</summary>
  <form id="pred-form">
+ <p class="game-note" style="font-size:14px;line-height:1.6">신규 게시물은 전체 참여 도토리의 5%를 작성자가 부담합니다. 참여가 생길 때마다 자동 차감되며 정답자에게 비례 배분됩니다. 작성자 잔액 부족 시 새 참여가 제한되며, 취소 또는 정답자가 없으면 차감액을 반환합니다. 작성자 본인은 참여할 수 없습니다.</p>
  <input id="pred-title" maxlength="100"
   required placeholder="예측 제목">
  <input id="pred-a" maxlength="40"
@@ -437,6 +438,15 @@
 
    card.append(el('p','총 참여 도토리: '+fmt(sum)+'개'));
 
+   if(p.author_bonus_enabled){
+    const bonus=Number(p.author_bonus_amount||0);
+    const stateText=p.status==='settled'?'정답자 추가 지급':p.status==='cancelled'?'작성자 반환':'정답자 보너스 확보';
+    card.append(el('p','🎁 '+stateText+': '+fmt(bonus)+'개 (작성자 5%)','game-note'));
+    if(p.is_author&&['open','closed'].includes(p.status))
+     card.append(el('small','내 도토리에서 '+fmt(bonus)+'개가 확보됐어요.'));
+   }
+
+
    if(p.winner)
     card.append(el('p',
      '결과: '+(p.winner==='A'?p.a:p.b)
@@ -450,6 +460,9 @@
      (['settled','cancelled'].includes(p.status)
       ?' / 지급 '+fmt(p.mine.payout)+'개':'')
     ));
+    if(p.status==='settled'&&Number(p.mine.bonus_payout||0)>0)
+      card.append(el('small','지급액 중 작성자 보너스 '+fmt(p.mine.bonus_payout)+'개 포함'));
+
    }
 
    if(p.status==='open'&&
@@ -493,7 +506,8 @@
 
        if(!confirm(
         fmt(n)+'개 차감 / 미적중 시 반환 없음. '+
-        '적중자는 전체 참여 도토리를 비례 배분받습니다. 참여할까요?'
+        '적중자는 전체 참여 도토리를 비례 배분받습니다. '+
+        (p.author_bonus_enabled?'작성자가 부담하는 5% 보너스도 비례 지급됩니다. ':'')+'참여할까요?'
        ))return;
 
        act({
@@ -786,6 +800,9 @@
    member.user_id,title,a,b
   ]);
 
+  if(!confirm('이 게시물의 총 참여 도토리 5%를 작성자가 부담합니다. 참여할 때마다 내 도토리에서 자동 차감됩니다. 게시물을 등록할까요?'))return;
+
+
   if(!createPending||
      createPending.signature!==signature){
 
@@ -798,6 +815,7 @@
   act({
    action:'create',
    title,a,b,
+   author_bonus_ack:true,
    request_id:createPending.id
   });
 
