@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const SITE = 'https://ryuseoha-signature.vercel.app';
 
 module.exports = async (req,res) => {
-
+if (req.query?.chat === '1') return require('./_chat')(req,res);
  res.setHeader('Cache-Control','no-store');
 
  const secret = process.env.SOOP_CLIENT_SECRET;
