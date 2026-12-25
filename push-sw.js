@@ -1,5 +1,5 @@
 'use strict';
-const ALLOWED=new Set(['/board.html','/playground.html#community-pred','/playground.html#acorn-gift']);
+const ALLOWED=new Set(['/board.html','/playground.html#community-pred','/playground.html#acorn-gift','/chat.html']);
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 // No caching or fetch interception: existing website and authentication remain unchanged.

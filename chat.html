@@ -12,12 +12,14 @@ main{width:min(100%,840px);padding:22px 16px;margin:auto}.card{background:var(--
 .gate{padding:64px 24px;text-align:center}.gate h2{margin:0 0 7px;font-size:21px}.gate p{margin:0 0 21px;color:var(--muted)}.primary{display:inline-block;border:0;background:var(--ink);color:white;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer}
 .messages{height:clamp(260px,calc(100dvh - 303px),620px);overflow-y:auto;overscroll-behavior:contain;padding:17px 18px;display:flex;flex-direction:column;gap:16px;background:linear-gradient(#fafbfc,#f7f9fb)}.empty{margin:auto;text-align:center;color:var(--muted);font-size:14px}.message{display:flex;gap:9px;align-items:flex-start}.avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e2e8f1;color:#536d8a;font-weight:750;font-size:13px;flex:none}.message-content{min-width:0;max-width:85%}.meta{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:0 1px 4px}.nick{font-size:13px;font-weight:750;overflow-wrap:anywhere}.uid,.time{font-size:10px;color:#78899a;overflow-wrap:anywhere}.bubble{width:fit-content;background:white;border:1px solid var(--line);padding:9px 12px;border-radius:2px 13px 13px 13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.mine{flex-direction:row-reverse}.mine .meta{justify-content:flex-end}.mine .bubble{margin-left:auto;background:#e3eaf4;border-color:#d4dfed;border-radius:13px 2px 13px 13px}.mine .avatar{background:#d7e1ee}.admin-delete{font-size:10px;color:#a34c4c;background:none;border:0;cursor:pointer;padding:2px}.composer{border-top:1px solid var(--line);padding:13px 18px 14px}.identity{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-bottom:8px}.identity strong{color:var(--ink);overflow-wrap:anywhere}.form{display:flex;gap:8px}.form input{width:100%;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#f9fafc;font-size:16px;color:var(--ink)}.form button{flex:none;min-width:69px}.form button:disabled{opacity:.45;cursor:default}.hint{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin:7px 0 0}.err{color:#a83434;font-size:12px;margin:6px 0 0}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.footer{text-align:center;font-size:12px;color:var(--muted);padding:14px}
 @media(max-width:520px){main{padding:12px 9px}.room-head{padding:14px 12px}.room-icon{width:42px;height:42px;font-size:21px}h1{font-size:19px}.messages{padding:14px 10px;height:clamp(240px,calc(100dvh - 281px),580px)}.composer{padding:10px 11px 12px}.message-content{max-width:83%}.avatar{width:29px;height:29px}.status{font-size:10px}.footer{padding:10px 4px}}
+
+.mention-toggle{margin-left:auto;flex:none;border:1px solid var(--line);border-radius:8px;background:white;color:var(--muted);padding:5px 8px;font-size:11px;cursor:pointer}.mention-toggle[aria-pressed="true"]{color:#28795b;background:#e7f5ed;border-color:#d1e9db}.mention-toggle:disabled{opacity:.5;cursor:default}.mention-link{border:0;background:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.bubble.mentioned{border-color:#bda06a;background:#fff9e9}
 </style>
 </head>
 <body><header><a href="/" class="brand"><span class="mark">RS</span>RYU SEOHA</a><a class="home" href="/">← 공홈으로</a></header>
 <main><section class="card"><div class="room-head"><span class="room-icon" aria-hidden="true">◉</span><div class="heading"><h1>류플단 실시간 채팅</h1><p class="sub">회원 전용 소통방 · 익명 채팅 불가</p></div><span id="status" class="status"><span class="dot"></span><span id="status-text">확인 중</span></span></div>
 <div id="gate" class="gate"><h2 id="gate-title">회원 확인 중</h2><p id="gate-desc">잠시만 기다려주세요.</p><a id="login" class="primary" href="/auth.html?returnUrl=%2Fchat.html" hidden>로그인 · 회원가입</a><button id="retry" class="primary" hidden>다시 연결</button></div>
-<div id="room" hidden><div id="messages" class="messages" role="log" aria-label="최근 채팅 메시지"></div><div class="composer"><div class="identity">작성자 <strong id="identity"></strong></div><form id="form" class="form"><input id="body" autocomplete="off" maxlength="600" placeholder="류플단에게 메시지를 보내세요" aria-label="채팅 메시지" required><button id="send" class="primary" type="submit" disabled>전송</button></form><p class="hint"><span>서로 존중하는 채팅 부탁드려요.</span><span id="count">0/300</span></p><p id="err" class="err" role="status" hidden></p></div></div>
+<div id="room" hidden><div id="messages" class="messages" role="log" aria-label="최근 채팅 메시지"></div><div class="composer"><div class="identity">작성자 <strong id="identity"></strong><button type="button" id="mention-toggle" class="mention-toggle" aria-pressed="true">태그 알림 켜짐</button></div><form id="form" class="form"><input id="body" autocomplete="off" maxlength="600" placeholder="류플단에게 메시지를 보내세요" aria-label="채팅 메시지" required><button id="send" class="primary" type="submit" disabled>전송</button></form><p class="hint"><span>@아이디로 태그 · 아이디를 누르면 입력</span><span id="count">0/300</span></p><p id="err" class="err" role="status" hidden></p></div></div>
 </section><p class="footer">회원 닉네임과 SOOP 아이디가 채팅방 회원에게 표시됩니다.</p></main>
 <script>
 'use strict';
@@ -28,7 +30,7 @@ const fmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'numeric',
 function status(s,online=false){$('status-text').textContent=s;$('status').classList.toggle('online',online);}
 function error(s){$('err').textContent=s||'';$('err').hidden=!s;}
 function showGate(auth,s){generation++;me=null;messages.replaceChildren();lastSignature='';input.value='';update();room.hidden=true;gate.hidden=false;$('gate-title').textContent=auth?'로그인이 필요해요':'채팅 연결을 확인해주세요';$('gate-desc').textContent=s;$('login').hidden=!auth;$('retry').hidden=auth;status(auth?'회원 전용':'연결 대기');}
-function update(){let n=Array.from(input.value.trim()).length;$('count').textContent=n+'/300';send.disabled=!me||pending||n<1||n>300;}
+function update(){let n=Array.from(input.value.trim()).length;$('count').textContent=n+'/300';send.disabled=!me||pending||n<1||n>300;const t=$('mention-toggle');t.disabled=!me||pending;t.setAttribute('aria-pressed',String(me?.mentions_enabled!==false));t.textContent=me?.mentions_enabled===false?'태그 알림 꺼짐':'태그 알림 켜짐';}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
 function render(data){
   me=data.me;gate.hidden=true;room.hidden=false;$('identity').textContent=me.nickname+' ('+me.user_id+')';status('연결됨',true);update();
@@ -41,9 +43,12 @@ function render(data){
     const mine=m.user_id===me.user_id, row=el('div','message'+(mine?' mine':''));
     row.append(el('span','avatar',Array.from(m.nickname||m.user_id)[0]||'회'));
     const content=el('div','message-content'),meta=el('div','meta');
-    meta.append(el('span','nick',m.nickname),el('span','uid','@'+m.user_id),el('time','time',fmt.format(new Date(m.created_at))));
+    const tag=el('button','uid mention-link','@'+m.user_id);tag.type='button';tag.title='태그 입력';
+    tag.addEventListener('click',()=>{const space=input.value&&!/\s$/.test(input.value)?' ':'';input.value+=space+'@'+m.user_id+' ';update();input.focus();});
+    meta.append(el('span','nick',m.nickname),tag,el('time','time',fmt.format(new Date(m.created_at))));
     if(me.admin){const btn=el('button','admin-delete','삭제');btn.type='button';btn.addEventListener('click',()=>{if(confirm('이 메시지를 삭제할까요?'))mutate({action:'delete',id:m.id});});meta.append(btn);}
-    content.append(meta,el('div','bubble',m.body));row.append(content);frag.append(row);
+    const hits=Array.from(m.body.matchAll(/(^|[^A-Za-z0-9_@-])@([A-Za-z0-9_-]{1,64})(?![A-Za-z0-9_-])/g),x=>x[2]);
+    content.append(meta,el('div','bubble'+(hits.includes(me.user_id)&&!mine?' mentioned':''),m.body));row.append(content);frag.append(row);
   }
   messages.replaceChildren(frag);
   messages.scrollTop=near?messages.scrollHeight:oldTop;
@@ -73,6 +78,7 @@ async function mutate(body){
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!send.disabled)mutate({action:'send',body:input.value.trim()});});
 input.addEventListener('input',update);
 $('retry').addEventListener('click',poll);
+$('mention-toggle').addEventListener('click',()=>{if(me&&!pending)mutate({action:'mentions',enabled:me.mentions_enabled===false});});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else poll();});
 poll();
 </script></body></html>
