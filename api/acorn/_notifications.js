@@ -4,11 +4,12 @@ const SITE = 'https://ryuseoha-signature.vercel.app';
 const uuid = v => typeof v==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const idOK = v => typeof v==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
 const hash = v => crypto.createHash('sha256').update(v).digest('hex');
-const targets = new Set(['/board.html','/playground.html#community-pred','/playground.html#acorn-gift']);
+const targets = new Set(['/board.html','/playground.html#community-pred','/playground.html#acorn-gift','/chat.html']);
 const notifTitles = {
   comment:'내 게시글에 댓글이 달렸어요',
   prediction:'승부예측 새 알림',
-  gift:'도토리 선물이 도착했어요'
+  gift:'도토리 선물이 도착했어요',
+  chat_mention:'채팅에서 나를 태그했어요'
 };
 const eq = (a,b) => typeof a==='string' && typeof b==='string' &&
   crypto.timingSafeEqual(Buffer.from(hash(a),'hex'),Buffer.from(hash(b),'hex'));

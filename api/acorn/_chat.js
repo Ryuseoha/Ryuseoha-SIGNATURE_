@@ -24,7 +24,7 @@ module.exports = async (req,res) => {
     if(typeof session.user_id!=='string'||!ID.test(session.user_id)||!Number.isSafeInteger(session.exp)||session.exp<=Date.now()/1000)throw Error();
     user=session.user_id;
   }catch{return fail(401,'로그인 및 회원가입 후 이용해주세요.');}
-  let action='list',body=null,id=null;
+  let action=req.method==='GET'&&req.query?.view==='status'?'status':'list',body=null,id=null;
   if(req.method==='POST'){
     if(req.headers.origin!==SITE)return fail(403,'허용되지 않은 접근입니다.');
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return fail(415,'JSON 요청이 필요합니다.');
@@ -36,6 +36,9 @@ module.exports = async (req,res) => {
         if(typeof data.body!=='string')throw Error();
         body=data.body.trim();
         if(!body||Array.from(body).length>300||/[\u0000-\u001f\u007f-\u009f]/.test(body))throw Error();
+      }else if(data.action==='mentions'){
+        if(typeof data.enabled!=='boolean')throw Error();
+        action='mentions';body=data.enabled?'on':'off';
       }else if(data.action==='delete'){
         action='delete';id=data.id;
         if(typeof id!=='string'||!/^[1-9][0-9]{0,18}$/.test(id)||BigInt(id)>9223372036854775807n)throw Error();
