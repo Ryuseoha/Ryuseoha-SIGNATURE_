@@ -44,7 +44,7 @@ if (/^\/(?:admin-|auth(?:\.html|\/|$)|invite-login|chat-test)/i.test(location.pa
 const portal = document.getElementById('portal-auth');
 const header = portal?.closest('header');
 let panel = null, title = null, names = null, plus = null, note = null;
-let expanded = false, list = [], pending = false, loggedOut = false;
+let expanded = false, list = [], pending = false, loggedOut = false, lastHeartbeat=0;
 const style = document.createElement('style');
 style.textContent = `
 .ryu-presence-row{box-sizing:border-box;display:flex;justify-content:flex-end;padding:7px clamp(12px,4.5vw,70px) 7px;position:relative;z-index:1;background:transparent}
@@ -127,8 +127,8 @@ renderList();
 if(detail){note.textContent=detail;note.hidden=false;}
 }
 async function heartbeat() {
-if (document.hidden || pending || loggedOut) return;
-pending = true;
+if (document.hidden || pending || loggedOut || Date.now()-lastHeartbeat<4000) return;
+pending = true;lastHeartbeat=Date.now();
 const controller = new AbortController();
 const timeout = setTimeout(() => controller.abort(),9000);
 try {
@@ -162,7 +162,7 @@ pending = false;
 }
 heartbeat();
 setInterval(heartbeat,35000);
-document.addEventListener('visibilitychange',() => { if(!document.hidden) heartbeat(); });
+document.addEventListener('visibilitychange',() => { if(!document.hidden){loggedOut=false;heartbeat();} });
 window.addEventListener('pageshow',event => { if(event.persisted){loggedOut=false;heartbeat();} });
 })();
 // 개인 알림함 + Web Push. 기존 도토리·접속자 위젯을 보존.
@@ -227,7 +227,7 @@ style.textContent=`
 `;
 document.head.append(style);
 let panel,bell,badge,listing,empty,markAll,more,settings,toggle,settingState,chatRow,chatCount;
-let chatBusy=false;
+let chatBusy=false,chatGuest=false,lastChatCheck=0,lastNoticeCheck=0;
 let items=[],unread=0,hasMore=false,opened=false,guest=false,loading=false,deviceBusy=false,deviceEnabled=false;
 let registration=null,publicKey=null;
 const supported=()=>window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -257,13 +257,14 @@ if(!b&&allowed&&n){b=el('span','ryu-chat-unread');a.append(b);}
 if(b){b.hidden=!allowed||!n;b.textContent=n>99?'99+':String(n);b.setAttribute('aria-label','안 읽은 채팅 '+n+'개');}
 }
 }
-async function refreshChat(){
-if(chatBusy||document.hidden)return;
-chatBusy=true;
+async function refreshChat(force=false){
+if(chatBusy||document.hidden||(!force&&(chatGuest||Date.now()-lastChatCheck<4000)))return;
+chatBusy=true;lastChatCheck=Date.now();
 const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
 try{
 const r=await fetch('/api/acorn/games?chat=1&view=status',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
-if(r.status===401){renderChatCount(0,false);return;}
+if(r.status===401){chatGuest=true;renderChatCount(0,false);return;}
+chatGuest=false;
 if(!r.ok)return;
 const d=await r.json();
 if(d.success===true&&Number.isFinite(Number(d.unread)))renderChatCount(d.unread,true);
@@ -317,9 +318,9 @@ location.href=n.target;
 empty.hidden=items.length>0;
 empty.textContent=message||'아직 새로운 알림이 없어요.';
 }
-async function refresh(append=false){
-if(loading||(!opened&&document.hidden))return;
-loading=true;
+async function refresh(append=false,force=false){
+if(loading||document.hidden||(!append&&!force&&(guest||Date.now()-lastNoticeCheck<4000)))return;
+loading=true;lastNoticeCheck=Date.now();
 try{
 const offset=append?items.length:0;
 const d=await api(null,offset);
@@ -407,7 +408,7 @@ opened=false;panel.hidden=true;bell.setAttribute('aria-expanded','false');
 async function open(){
 if(opened){close();return;}
 opened=true;panel.hidden=false;bell.setAttribute('aria-expanded','true');
-render('알림 확인 중…');pos();refreshChat();await refresh();if(opened&&!guest)prepareDevice();
+render('알림 확인 중…');pos();refreshChat(true);await refresh(false,true);if(opened&&!guest)prepareDevice();
 }
 function init(){
 bell=el('button','rnot-bell');bell.type='button';bell.setAttribute('aria-expanded','false');bell.setAttribute('aria-controls','ryuNotificationPanel');
@@ -450,9 +451,9 @@ document.addEventListener('keydown',e=>{if(opened&&e.key==='Escape'){close();bel
 window.addEventListener('resize',pos);
 window.addEventListener('scroll',()=>{if(opened)pos()},{passive:true});
 if('ResizeObserver' in window){const a=document.getElementById('authWidget');if(a)new ResizeObserver(pos).observe(a)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();refreshChat()}});
-window.addEventListener('pageshow',()=>refreshChat());
-refresh();refreshChat();setInterval(()=>{if(!guest)refresh()},35000);setInterval(refreshChat,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){guest=false;chatGuest=false;refresh();refreshChat()}});
+window.addEventListener('pageshow',e=>{if(e.persisted){guest=false;chatGuest=false;refresh();refreshChat();}});
+refresh();refreshChat();setInterval(()=>{if(!guest)refresh()},35000);setInterval(()=>refreshChat(),30000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
