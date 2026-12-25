@@ -1,8 +1,8 @@
 const crypto = require('crypto');
 const SITE = 'https://ryuseoha-signature.vercel.app';
-const POST_ID = 214068663;
-const POST_URL = 'https://www.sooplive.com/station/smkim82372/post/' + POST_ID;
-const COMMENTS_API = 'https://api-channel.sooplive.com/v1.1/channel/smkim82372/post/' + POST_ID + '/comment';
+const POST_ID = 216325021;
+const POST_URL = 'https://www.sooplive.com/station/ssibarrum123/post/' + POST_ID;
+const COMMENTS_API = 'https://api-channel.sooplive.com/v1.1/channel/ssibarrum123/post/' + POST_ID + '/comment';
 const SESSION_AGE = 7 * 24 * 60 * 60;
 const CHALLENGE_AGE = 300;
 
@@ -100,7 +100,6 @@ module.exports = async (req,res) => {
   }
 
   if (b.action === 'logout') {
-    await require('../acorn/_notifications.js').revokeSession(req);
     res.setHeader('Set-Cookie',[cookie('',0),challengeCookie('',0)]);
     return res.json({success:true});
   }
