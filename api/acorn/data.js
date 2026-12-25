@@ -1,9 +1,27 @@
 const crypto = require('crypto');
 
-// Public live-status lookup. No Supabase or SOOP credentials are sent.
+// Public live-status lookup. No credentials, no raw stream URLs.
 const LIVE_STATION='smkim82372';
 const LIVE_URL='https://chapi.sooplive.com/api/'+LIVE_STATION+'/station';
 let liveCache=null, livePending=null;
+function parseLiveResponse(d,ok){
+  // SOOP's explicit channel restriction response lacks station/broad fields.
+  // Do not disclose the reason or imply that an unavailable channel is offline.
+  if(d && String(d.code)==='9100')return {status:'unavailable'};
+  if(!ok || !d || d.station?.user_id!==LIVE_STATION || !Object.hasOwn(d,'broad'))
+    throw Error('SOOP status unavailable');
+  if(d.broad===null)return {status:'offline'};
+  const b=d.broad;
+  if(!b || typeof b!=='object'||Array.isArray(b)||!Object.keys(b).length)
+    throw Error('SOOP broadcast response changed');
+  if(b.user_id && b.user_id!==LIVE_STATION)throw Error('SOOP station mismatch');
+  const number=String(b.broad_no??b.broadNo??'');
+  const title=b.broad_title??b.broadTitle;
+  const restricted=b.is_password===true || b.is_password===1 || b.is_password==='1' ||
+    b.subscription_only===true || Number(b.subscription_only)>0 || Number(b.broad_grade)>0;
+  return {status:'live',broad_no:/^[1-9][0-9]{0,19}$/.test(number)?number:'',
+    title:typeof title==='string'?title.slice(0,200):'',restricted};
+}
 async function lookupLive(){
   if(liveCache && Date.now()-liveCache.at<12000)return liveCache.result;
   if(livePending)return livePending;
@@ -12,23 +30,10 @@ async function lookupLive(){
       headers:{Accept:'application/json'},
       redirect:'error',
       cache:'no-store',
-      signal:AbortSignal.timeout(6500)
+      signal:AbortSignal.timeout(7500)
     });
-    if(!r.ok)throw Error('SOOP status unavailable');
     const d=await r.json();
-    if(!d || d.station?.user_id!==LIVE_STATION || !Object.hasOwn(d,'broad'))
-      throw Error('SOOP status response changed');
-    let result;
-    if(d.broad===null){
-      result={status:'offline'};
-    }else if(typeof d.broad==='object' && !Array.isArray(d.broad) && Object.keys(d.broad).length){
-      const b=d.broad;
-      const number=String(b.broad_no??b.broadNo??'');
-      const title=b.broad_title??b.broadTitle;
-      result={status:'live',broad_no:/^[1-9][0-9]{0,19}$/.test(number)?number:'',title:typeof title==='string'?title.slice(0,200):''};
-    }else{
-      throw Error('SOOP broadcast response changed');
-    }
+    const result=parseLiveResponse(d,r.ok);
     liveCache={at:Date.now(),result};
     return result;
   })();
