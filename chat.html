@@ -21,7 +21,7 @@ main{width:min(100%,840px);padding:22px 16px;margin:auto}.card{background:var(--
 </section><p class="footer">회원 닉네임과 SOOP 아이디가 채팅방 회원에게 표시됩니다.</p></main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), API='/api/acorn/chat';
+const $=id=>document.getElementById(id), API='/api/acorn/games?chat=1';
 const gate=$('gate'),room=$('room'),messages=$('messages'),input=$('body'),send=$('send');
 let me=null, pending=false, timer=null, busy=false, generation=0, lastSignature='';
 const fmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'numeric',minute:'2-digit',month:'numeric',day:'numeric'});
