@@ -199,6 +199,11 @@ a:focus-visible,button:focus-visible{outline:2px solid #526b88;outline-offset:3p
 .live-player[hidden]{display:none!important}
 .live-player{position:relative;aspect-ratio:16/9;width:100%;margin-top:14px;background:#111820;border-radius:10px;overflow:hidden;isolation:isolate}
 .live-player iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:#111820}
+.live-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.live-controls[hidden],.live-help[hidden]{display:none!important}
+.live-retry{background:#fff;border:1px solid #d6dfe8;color:#40566e;border-radius:8px;padding:8px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.live-help{color:var(--muted);font-size:12px;line-height:1.55;margin:8px 0 0}
+
 .duo:has(.live-player:not([hidden])){align-items:start}
 @media(max-width:720px){.live-player{margin-top:12px;border-radius:8px}}
 
@@ -264,7 +269,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #526b88;outline-offset:3p
 <main class="container dashboard">
 <section id="playground-top" class="playground-top" aria-labelledby="playground-top-title"><div class="playground-head"><h2 id="playground-top-title">🌰 류플단 놀이터</h2><a class="playground-all" href="/playground.html">전체보기 ›</a></div><div class="playground-grid"><a class="playground-tile" href="/playground.html#fast-odd"><span class="playground-icon" aria-hidden="true">🎲</span><strong>홀짝 게임</strong><small>하루 무료 5회</small></a><a class="playground-tile" href="/playground.html#community-pred"><span class="playground-icon" aria-hidden="true">🔮</span><strong>승부예측</strong><small>A/B 예측</small></a><a class="playground-tile" href="/playground.html#acorn-draw"><span class="playground-icon" aria-hidden="true">🎁</span><strong>류플단 뽑기</strong><small>방셀·냠냠</small></a><a class="playground-tile" href="/playground.html#acorn-gift"><span class="playground-icon" aria-hidden="true">💌</span><strong>도토리 선물</strong><small>회원끼리 선물</small></a><a class="playground-tile" href="/playground.html#acorn-earn"><span class="playground-icon" aria-hidden="true">🌰</span><strong>도토리 적립</strong><small>후원·채팅</small></a><a class="playground-tile" href="/multiplayer.html"><span class="playground-icon" aria-hidden="true">⚫</span><strong>류플단 대전실</strong><small>오목 · 윷놀이</small></a></div></section>
 <div class="duo">
- <section class="panel live-panel" id="live-panel" data-state="unknown" aria-labelledby="live-heading"><div class="panel-title"><span id="live-heading">● 실시간 방송</span><a class="small-link" href="https://www.sooplive.com/station/smkim82372">SOOP 방송국 ↗</a></div><div class="live-body" role="status" aria-live="polite"><div class="live-status"><span class="live-badge" id="live-badge"><span class="live-indicator" aria-hidden="true"></span><span id="live-label">확인 중</span></span><span class="live-description" id="live-description">방송 상태를 확인하고 있어요.</span></div><p id="live-title" class="live-title" hidden></p></div><div class="live-player" id="live-player" hidden></div><a id="live-link" class="live-link" href="https://www.sooplive.com/station/smkim82372">방송국 바로가기 ↗</a></section>
+ <section class="panel live-panel" id="live-panel" data-state="unknown" aria-labelledby="live-heading"><div class="panel-title"><span id="live-heading">● 실시간 방송</span><a class="small-link" href="https://www.sooplive.com/station/smkim82372">SOOP 방송국 ↗</a></div><div class="live-body" role="status" aria-live="polite"><div class="live-status"><span class="live-badge" id="live-badge"><span class="live-indicator" aria-hidden="true"></span><span id="live-label">확인 중</span></span><span class="live-description" id="live-description">방송 상태를 확인하고 있어요.</span></div><p id="live-title" class="live-title" hidden></p></div><div class="live-player" id="live-player" hidden></div><div id="live-controls" class="live-controls" hidden><button id="live-retry" class="live-retry" type="button">플레이어 다시 열기</button></div><p id="live-help" class="live-help" hidden></p><a id="live-link" class="live-link" href="https://www.sooplive.com/station/smkim82372">방송국 바로가기 ↗</a></section>
  <div class="panel wallet"><div class="panel-title"><span>🌰 나의 도토리</span><a class="small-link" href="/playground.html">내 도토리 ›</a></div><p>로그인 후 보유 도토리를 확인할 수 있어요.</p></div>
 </div>
 <section class="pred-preview" id="prediction-preview" aria-labelledby="prediction-title">
@@ -407,16 +412,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const title=document.getElementById('live-title');
   const link=document.getElementById('live-link');
   const player=document.getElementById('live-player');
+  const controls=document.getElementById('live-controls');
+  const retry=document.getElementById('live-retry');
+  const help=document.getElementById('live-help');
   const station='https://www.sooplive.com/station/smkim82372';
   const play='https://play.sooplive.com/smkim82372';
-  let busy=false, playerKey=null, lastLiveAt=0;
-  function showPlayer(number){
-    const id=/^[1-9][0-9]{0,19}$/.test(number)?number:'';
+  let busy=false, playerKey=null, lastLiveAt=0, currentNumber='', state='unknown', restricted=false;
+  const validNo=v=>/^[1-9][0-9]{0,19}$/.test(String(v??''))?String(v):'';
+  function showPlayer(number,force=false){
+    const id=validNo(number);
     const key=id||'channel';
-    if(playerKey!==key){
+    if(force||playerKey!==key){
       const iframe=document.createElement('iframe');
       iframe.title='류서하 SOOP 생방송';
-      // Use SOOP's public share/embed player, not a copied stream URL.
+      // SOOP's own embed player; it retains all platform access restrictions.
       iframe.src=play+(id?'/'+id:'')+'/embed?showChat=false&autoPlay=true&mutePlay=true';
       iframe.setAttribute('allow','autoplay; encrypted-media; fullscreen; picture-in-picture');
       iframe.setAttribute('allowfullscreen','');
@@ -425,54 +434,80 @@ document.addEventListener('DOMContentLoaded', () => {
       playerKey=key;
     }
     player.hidden=false;
+    controls.hidden=false;
+    retry.textContent='플레이어 다시 열기';
+    help.hidden=false;
+    help.textContent='자동재생이 안 되거나 화면이 멈추면 영상의 재생 버튼을 누르거나 플레이어를 다시 열어주세요.';
   }
   function clearPlayer(){
     if(playerKey!==null)player.replaceChildren();
     playerKey=null;
     player.hidden=true;
   }
-  function render(state, data={}){
+  function concealControls(){controls.hidden=true;help.hidden=true;}
+  function render(next,data={}){
+    state=next;
     panel.dataset.state=state;
     if(state==='live'){
       label.textContent='LIVE';
       description.textContent='류서하 방송 중!';
       title.textContent=typeof data.title==='string'?data.title:'';
       title.hidden=!title.textContent;
-      const n=String(data.broad_no??'');
-      link.href=/^[1-9][0-9]{0,19}$/.test(n)?play+'/'+n:play;
+      currentNumber=validNo(data.broad_no);
+      restricted=data.restricted===true;
+      link.href=currentNumber?play+'/'+currentNumber:play;
       link.textContent='🔴 SOOP에서 방송 보러가기 ↗';
       lastLiveAt=Date.now();
-      showPlayer(n);
-    }else{
-      title.textContent='';title.hidden=true;
-      label.textContent=state==='offline'?'OFFLINE':'확인 중';
-      description.textContent=state==='offline'?'현재 방송 중이 아니에요.':'방송 상태를 확인할 수 없어요.';
-      link.href=station;link.textContent='방송국 바로가기 ↗';
-      // An explicit broadcast end closes the player immediately.
-      // Brief status lookup errors do not interrupt an already-playing video.
-      if(state==='offline'||Date.now()-lastLiveAt>60000)clearPlayer();
-      if(state==='unknown'&&playerKey!==null){
-        link.href=play;link.textContent='SOOP에서 방송 보기 ↗';
-        description.textContent='방송 상태를 다시 확인하고 있어요.';
-      }
+      if(restricted){
+        clearPlayer();controls.hidden=true;help.hidden=false;
+        help.textContent='시청 조건이 있는 방송은 SOOP 공식 플레이어에서 확인해주세요.';
+      }else showPlayer(currentNumber);
+      return;
     }
+    title.textContent='';title.hidden=true;
+    if(state==='offline'||state==='unavailable'){
+      clearPlayer();concealControls();
+      currentNumber='';restricted=false;lastLiveAt=0;
+      label.textContent=state==='offline'?'OFFLINE':'방송 대기';
+      description.textContent=state==='offline'?'현재 방송 중이 아니에요.':'현재 SOOP 방송을 시청할 수 없어요.';
+      link.href=station;link.textContent='방송국 바로가기 ↗';
+      return;
+    }
+    // On a transient API error do not falsely show LIVE. Keep a known fresh
+    // player briefly, and offer the official player if the status is unknown.
+    label.textContent='상태 확인 중';
+    description.textContent='SOOP 방송 상태를 다시 확인하고 있어요.';
+    link.href=play;link.textContent='SOOP에서 방송 확인 ↗';
+    if(restricted){clearPlayer();concealControls();return;}
+    if(playerKey!==null&&lastLiveAt&&Date.now()-lastLiveAt>60000){
+      clearPlayer();currentNumber='';lastLiveAt=0;
+    }
+    controls.hidden=false;help.hidden=false;
+    retry.textContent=playerKey===null?'공식 플레이어에서 확인':'플레이어 다시 열기';
+    help.textContent=playerKey===null?
+      '상태 조회가 늦어져도 SOOP 공식 플레이어에서 확인할 수 있어요.':
+      '영상이 멈췄다면 플레이어를 다시 열거나 SOOP에서 시청해주세요.';
   }
+  retry.addEventListener('click',()=>{
+    if(state==='offline'||state==='unavailable'||restricted)return;
+    showPlayer(state==='live'?currentNumber:'',true);
+  });
   async function refreshLive(){
     if(busy||document.hidden)return;
     busy=true;
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),9000);
+    const timer=setTimeout(()=>controller.abort(),12000);
     try{
       const r=await fetch('/api/acorn/data?mode=live',{cache:'no-store',credentials:'omit',signal:controller.signal});
       if(!r.ok)throw Error('live');
       const d=await r.json();
-      if(d.status==='live'||d.status==='offline')render(d.status,d);
+      if(['live','offline','unavailable'].includes(d.status))render(d.status,d);
       else render('unknown');
     }catch{render('unknown')}
     finally{clearTimeout(timer);busy=false}
   }
   refreshLive();
-  setInterval(refreshLive,30000);
+  setInterval(refreshLive,20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLive()});
   window.addEventListener('pageshow',refreshLive);
 })();
